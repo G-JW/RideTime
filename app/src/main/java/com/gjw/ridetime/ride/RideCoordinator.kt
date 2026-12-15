@@ -26,6 +26,24 @@ class RideCoordinator(initial: LaunchState = LaunchState()) {
     val state = current.asStateFlow()
     private var generation = 0
 
+    private var firstPause: Long? = null
+    private var paused = false
+    private var delayElapsed = false
+
+    fun pause(now: Long) {
+        if (current.value.stage != Stage.TimerRequestSent) return
+        if (firstPause == null) firstPause = now
+        paused = true
+    }
+
+    // Only resume the scanner leg. Never retain an Activity or dispatch a second timer.
+    fun resume(now: Long, provider: (String) -> BikeProvider) {
+        if (!paused || current.value.stage != Stage.TimerRequestSent) return
+        paused = false
+        if (now - checkNotNull(firstPause) !in 0L..5000L) return interrupt()
+        if (delayElapsed) scan(provider(checkNotNull(current.value.providerId)))
+    }
+
     fun interrupt() {
         generation++
         if (current.value.stage.busy) update(Stage.RequiresForeground)
@@ -41,6 +59,9 @@ class RideCoordinator(initial: LaunchState = LaunchState()) {
         foreground: () -> Boolean
     ) {
         if (current.value.stage.busy || minutes !in 1..180 || !validScanDelay(scanDelayMs)) return
+        firstPause = null
+        paused = false
+        delayElapsed = false
         val token = ++generation
         current.value = LaunchState(Stage.DispatchingTimer, minutes = minutes, providerId = bike.id)
         if (!foreground()) return update(Stage.RequiresForeground)
@@ -54,14 +75,16 @@ class RideCoordinator(initial: LaunchState = LaunchState()) {
         }
         if (!autoOpenPlatform) return update(Stage.AwaitingManualOpen)
         if (token != generation) return update(Stage.RequiresForeground)
-        // A pause consumes this handoff, even if the Activity has resumed by the deadline.
         delay(scanDelayMs.toLong())
         if (token != generation) return
+        delayElapsed = true
+        if (paused) return
         if (!foreground()) return update(Stage.RequiresForeground)
         scan(bike)
     }
 
     fun scan(bike: BikeProvider) {
+        generation++
         current.value = current.value.copy(stage = Stage.OpeningScanner, providerId = bike.id)
         update(when (bike.open()) {
             Scan.Attempted -> Stage.Attempted

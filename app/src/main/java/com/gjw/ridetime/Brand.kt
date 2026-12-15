@@ -6,28 +6,33 @@ import android.content.pm.PackageManager
 import androidx.annotation.ColorRes
 
 enum class Brand(val providerId: String, @ColorRes val accent: Int, val launcher: String) {
-    MEITUAN("meituan", R.color.gold, "com.gjw.ridetime.LauncherActivity"),
+    MEITUAN("meituan", R.color.gold, "com.gjw.ridetime.YellowLauncher"),
     HELLO("hellobike", R.color.blue, "com.gjw.ridetime.BlueLauncher"),
     QINGJU("qingju", R.color.green, "com.gjw.ridetime.GreenLauncher");
 
     companion object {
+        const val WHITE = "com.gjw.ridetime.LauncherActivity"
+        val launchers = listOf(WHITE) + entries.map { it.launcher }
         fun forProvider(id: String) = entries.firstOrNull { it.providerId == id } ?: MEITUAN
     }
 
-    fun syncIcon(context: Context) {
+    fun icon(follow: Boolean) = if (follow) launcher else WHITE
+
+    fun syncIcon(context: Context, follow: Boolean) {
+        val selected = icon(follow)
         val pm = context.packageManager
         // Enable the selected alias before retiring the previous one. Preserve the original
         // launcher component name across upgrades and avoid rewriting the default on startup.
-        for (brand in listOf(this) + entries.filterNot { it == this }) {
-            val component = ComponentName(context.packageName, brand.launcher)
+        for (name in listOf(selected) + (launchers - selected)) {
+            val component = ComponentName(context.packageName, name)
             val active = when (pm.getComponentEnabledSetting(component)) {
-                PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> brand == MEITUAN
+                PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> name == WHITE
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
                 else -> false
             }
-            if (active != (brand == this)) {
+            if (active != (name == selected)) {
                 pm.setComponentEnabledSetting(component,
-                    if (brand == this) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                    if (name == selected) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
                     else PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
             }
         }

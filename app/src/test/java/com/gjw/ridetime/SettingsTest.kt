@@ -28,7 +28,7 @@ class SettingsTest {
         val job = SupervisorJob()
         val first = open(CoroutineScope(job + Dispatchers.IO))
         val custom = UserSettings(1, providerId = "hellobike", launchMode = LaunchMode.AUTO, themeMode = ThemeMode.DARK,
-            scanDelayMs = 1700, autoOpenPlatform = false)
+            scanDelayMs = 1700, autoOpenPlatform = false, iconFollowsPlatform = true)
         try {
             assertEquals(Loaded(), first.data.first())
             first.save(custom)
@@ -53,6 +53,7 @@ class SettingsTest {
         val old = preferencesOf(stringPreferencesKey("launch_mode") to "AUTO")
         assertEquals(1000, broken.decode(old).settings.scanDelayMs)
         assertEquals(LaunchMode.AUTO, broken.decode(old).settings.launchMode)
+        assertFalse(broken.decode(old).settings.iconFollowsPlatform)
         assertTrue(broken.decode(old).settings.autoOpenPlatform)
         for (ms in listOf(100, 500, 1000, 5000)) {
             assertEquals(ms, broken.decode(preferencesOf(key to ms)).settings.scanDelayMs)

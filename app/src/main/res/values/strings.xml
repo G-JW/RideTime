@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Ride Time</string>
+    <string name="app_name">骑时</string>
     <string name="meituan">美团单车</string>
     <string name="hello">哈啰单车</string>
     <string name="hello_hint">默认使用支付宝扫一扫。请在系统时钟确认倒计时已开始。</string>
@@ -12,7 +12,7 @@
     <string name="more">增加 1 分钟</string>
     <string name="minus">−</string>
     <string name="plus">+</string>
-    <string name="reminder">Ride Time：记得还车</string>
+    <string name="reminder">骑时：记得还车</string>
     <string name="start">开始骑行</string>
     <string name="minutes">%1$d 分钟</string>
     <string name="idle">提醒由系统时钟负责，扫码前就可能开始计时。</string>
@@ -34,6 +34,8 @@
     <string name="settings">应用设置</string>
     <string name="open_home">打开首页</string>
     <string name="back">返回</string>
+    <string name="icon_follow">桌面图标底色跟随平台</string>
+    <string name="icon_hint">默认白底。退出应用后更新桌面图标。</string>
     <string name="icon_failed">桌面图标更新失败，请重新打开应用。</string>
     <string name="repository">项目仓库 · G-JW/RideTime ↗</string>
     <string name="platform">平台</string>
@@ -41,7 +43,7 @@
     <string name="range">分钟（1–180）</string>
     <string name="invalid">请输入 1 到 180 之间的整数</string>
     <string name="auto_open">自动打开单车平台</string>
-    <string name="auto_open_on">提交计时请求后，按扫码延迟自动打开</string>
+    <string name="auto_open_on">提交计时请求后，按扫码延迟自动打开。时钟弹出后 5 秒内返回可自动继续</string>
     <string name="auto_open_off">只提交计时请求，点首页按钮再打开平台</string>
     <string name="manual_open_ready">已选择手动打开。点上方按钮继续扫码，不会重复计时。</string>
     <string name="open_platform">打开%1$s</string>
@@ -60,16 +62,16 @@
     <string name="dark">深色</string>
 
     <string name="help">使用说明</string>
-    <string name="guide">点首页的时长可快速修改提醒。开始骑行后请确认系统时钟已计时，并在所选平台扫码。关闭“自动打开单车平台”后，点首页按钮再扫码。开启时若时钟占用前台，请确认后返回此处继续。\n\n哈啰默认使用支付宝扫一扫。青桔尝试青桔和滴滴的扫码入口，若仅打开滴滴首页，请手动点扫码。\n\n建议先设置 1 分钟，检查时钟通知、静音和勿扰设置，锁屏等待提醒，测试后清理倒计时。</string>
+    <string name="guide">点首页的时长可快速修改提醒。开始骑行后请确认系统时钟已计时，并在所选平台扫码。关闭“自动打开单车平台”后，点首页按钮再扫码。开启时，若系统时钟弹出，5 秒内返回骑时会继续自动扫码。超时后请手动打开平台，无需重新计时。\n\n哈啰默认使用支付宝扫一扫。青桔尝试青桔和滴滴的扫码入口，若仅打开滴滴首页，请手动点扫码。\n\n建议先设置 1 分钟，检查时钟通知、静音和勿扰设置，锁屏等待提醒，测试后清理倒计时。</string>
     <string name="about">关于</string>
-    <string name="version">Ride Time · 骑时 %1$s (%2$d)</string>
+    <string name="version">骑时 %1$s (%2$d)</string>
     <string name="intro">骑行有时，还车有数。\n\n本工具独立开发，与各骑行平台无隶属关系。仅提交系统倒计时请求并尝试打开所选平台，不读取订单、不追踪位置、不收集或上传个人数据。</string>
     <string name="disclaimer">提醒可能早于解锁，响铃与振动取决于时钟和系统设置。提醒不保证避免超时费用，请在骑行平台确认还车成功。已有计时需自行在时钟中取消。</string>
     <string name="reference">参考项目 · Simiely/meituan-bike-reminder ↗</string>
     <string name="license">Kotlin、Coroutines、AndroidX、Material 3、Okio、ListenableFuture 与 JSpecify · Apache License 2.0 ↗</string>
     <string name="browser_error">无法打开链接，请检查浏览器。</string>
     <string name="reset">恢复默认</string>
-    <string name="reset_message">恢复 50 分钟提醒、自动打开单车平台、1 秒扫码延迟、美团、手动开始和跟随系统外观？不会取消系统时钟的倒计时。</string>
+    <string name="reset_message">恢复 50 分钟提醒、自动打开单车平台、1 秒扫码延迟、美团、手动开始、白底图标和跟随系统外观？不会取消系统时钟的倒计时。</string>
     <string name="ok">确认</string>
     <string name="cancel">取消</string>
     <string name="read_error">配置异常，已回到手动模式，请检查设置。</string>

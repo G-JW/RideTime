@@ -63,7 +63,7 @@ done
 gh run watch "$run" -R "$repo" --interval 15 --exit-status
 [[ $(gh api "repos/$repo/commits/main" --jq .sha) == "$sha" ]] || fail "main advanced"
 gh release create "$tag" -R "$repo" --target "$sha" --prerelease --latest=false \
-  --title "Ride Time $version · 真机验收 ${code}（Debug）" "${notes[@]}" "$stage/$apk" "$stage/$apk.sha256"
+  --title "骑时 $version · 真机验收 ${code}（Debug）" "${notes[@]}" "$stage/$apk" "$stage/$apk.sha256"
 
 mkdir "$stage/verify"
 cd "$stage/verify"

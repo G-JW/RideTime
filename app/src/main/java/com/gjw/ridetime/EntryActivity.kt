@@ -10,7 +10,7 @@ class LauncherActivity : EntryActivity()
 open class EntryActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val desktop = Brand.entries.any { intent.component?.className == it.launcher } &&
+        val desktop = intent.component?.className in Brand.launchers &&
             savedInstanceState == null && intent.action == Intent.ACTION_MAIN &&
             intent.hasCategory(Intent.CATEGORY_LAUNCHER) &&
             intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0

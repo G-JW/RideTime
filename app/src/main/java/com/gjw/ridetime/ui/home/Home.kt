@@ -27,7 +27,8 @@ fun Home(
         saveMinutes(it)
     }
     val provider = stringResource(label)
-    val manual = state.stage == Stage.AwaitingManualOpen
+    val manual = state.stage == Stage.AwaitingManualOpen ||
+        (state.sent && state.stage == Stage.RequiresForeground)
     val colors = MaterialTheme.colorScheme
     val rowColors = ListItemDefaults.colors(containerColor = colors.surfaceContainer)
     Column(Modifier.fillMaxWidth().padding(16.dp, 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -64,7 +65,7 @@ fun Home(
                     Icon(painterResource(R.drawable.ic_play), null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(when (state.stage) {
-                        Stage.AwaitingManualOpen -> R.string.open_platform
+                        Stage.AwaitingManualOpen, Stage.RequiresForeground -> if (manual) R.string.open_platform else R.string.start
                         Stage.DispatchingTimer -> R.string.sending
                         Stage.TimerRequestSent -> R.string.wait_scan
                         Stage.OpeningScanner -> R.string.opening

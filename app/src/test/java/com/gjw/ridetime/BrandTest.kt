@@ -5,6 +5,14 @@ import com.gjw.ridetime.bike.Platform
 import org.junit.Test
 
 class BrandTest {
+    @Test fun whiteByDefaultAndColoredOnlyWhenEnabled() {
+        assertEquals(4, Brand.launchers.distinct().size)
+        for (brand in Brand.entries) {
+            assertEquals(Brand.WHITE, brand.icon(false))
+            assertEquals(brand.launcher, brand.icon(true))
+        }
+    }
+
     @Test fun eachPlatformHasItsOwnColorAndLauncher() {
         val brands = Platform.entries.map { Brand.forProvider(it.id) }
         assertEquals(3, brands.map { it.launcher }.distinct().size)

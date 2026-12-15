@@ -52,6 +52,8 @@ class MainActivity : ComponentActivity() {
     private fun route(request: Intent) {
         val id = request.getStringExtra(EntryActivity.REQUEST) ?: return
         if (!model.guard.consume(id)) return
+        // A launcher tap may deliver a new Intent while returning from the clock.
+        if (request.action == EntryActivity.DESKTOP && model.ride.state.value.stage == Stage.TimerRequestSent) return
         pending?.cancel()
         model.ride.interrupt()
         model.prompt.value = 0
@@ -69,8 +71,27 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         pending?.cancel()
-        model.ride.interrupt()
+        model.ride.pause(SystemClock.elapsedRealtime())
         super.onPause()
+    }
+
+    override fun onDestroy() {
+        model.ride.interrupt()
+        super.onDestroy()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // A clock Activity can temporarily cover us. Do not change launcher components mid-handoff.
+        if (isChangingConfigurations || model.ride.state.value.stage.busy) return
+        val data = model.loaded.value ?: return
+        if (data.invalid) return
+        val settings = data.settings
+        try {
+            Brand.forProvider(settings.providerId).syncIcon(this, settings.iconFollowsPlatform)
+        } catch (_: RuntimeException) {
+            Toast.makeText(this, R.string.icon_failed, Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun notifyFailure(result: Dispatch, message: Int) {
@@ -95,6 +116,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onResume(owner: LifecycleOwner) {
+                model.ride.resume(SystemClock.elapsedRealtime()) { providers.getValue(it) }
+            }
+        })
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
             route(intent)
         }
@@ -133,14 +159,7 @@ class MainActivity : ComponentActivity() {
         val back = { model.go(if (page == Page.About) Page.Settings else Page.Home) }
         BackHandler(page != Page.Home, back)
         val brand = Brand.forProvider(settings.providerId)
-        LaunchedEffect(brand) {
-            try {
-                brand.syncIcon(this@MainActivity)
-            } catch (_: RuntimeException) {
-                Toast.makeText(this@MainActivity, R.string.icon_failed, Toast.LENGTH_LONG).show()
-            }
-            shortcuts.ensureSettings()
-        }
+        LaunchedEffect(Unit) { shortcuts.ensureSettings() }
         RideTheme(dark, brand) {
             if (prompt != 0 && page == Page.Home) {
                 Confirm(prompt, { model.prompt.value = 0 }) {

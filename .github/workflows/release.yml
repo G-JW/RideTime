@@ -84,4 +84,4 @@ jobs:
           set -euo pipefail
           bash .github/scripts/version.sh
           apk="RideTime-$TAG.apk"
-          gh release create "$TAG" --verify-tag --title "RideTime $TAG" --generate-notes "$apk" "$apk.sha256"
+          gh release create "$TAG" --verify-tag --title "骑时 $TAG" --generate-notes "$apk" "$apk.sha256"

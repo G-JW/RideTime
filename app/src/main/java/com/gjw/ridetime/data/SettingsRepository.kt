@@ -31,7 +31,8 @@ data class UserSettings(
     val launchMode: LaunchMode = LaunchMode.MANUAL,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val scanDelayMs: Int = DEFAULT_SCAN_DELAY_MS,
-    val autoOpenPlatform: Boolean = true
+    val autoOpenPlatform: Boolean = true,
+    val iconFollowsPlatform: Boolean = false
 )
 data class Loaded(val settings: UserSettings = UserSettings(), val invalid: Boolean = false)
 
@@ -40,6 +41,7 @@ fun parseMinutes(value: String): Int? =
 
 class SettingsRepository(private val store: DataStore<Preferences>, private val providers: Set<String>) {
     private val minutes = intPreferencesKey("reminder_minutes")
+    private val iconFollow = booleanPreferencesKey("icon_follows_platform")
     private val autoOpen = booleanPreferencesKey("auto_open_platform")
     private val scanDelay = intPreferencesKey("scan_delay_ms")
     private val provider = stringPreferencesKey("provider_id")
@@ -54,7 +56,8 @@ class SettingsRepository(private val store: DataStore<Preferences>, private val 
             LaunchMode.valueOf(p[launchKey] ?: defaults.launchMode.name),
             ThemeMode.valueOf(p[theme] ?: defaults.themeMode.name),
             p[scanDelay] ?: DEFAULT_SCAN_DELAY_MS,
-            p[autoOpen] ?: defaults.autoOpenPlatform
+            p[autoOpen] ?: defaults.autoOpenPlatform,
+            p[iconFollow] ?: defaults.iconFollowsPlatform
         )
         if (settings.providerId in providers && settings.reminderMinutes in 1..180 &&
             validScanDelay(settings.scanDelayMs)) Loaded(settings)
@@ -78,6 +81,7 @@ class SettingsRepository(private val store: DataStore<Preferences>, private val 
         require(settings.reminderMinutes in 1..180 && settings.providerId in providers)
         require(validScanDelay(settings.scanDelayMs))
         store.edit {
+            it[iconFollow] = settings.iconFollowsPlatform
             it[autoOpen] = settings.autoOpenPlatform
             it[scanDelay] = settings.scanDelayMs
             it[minutes] = settings.reminderMinutes

@@ -54,12 +54,66 @@ class RideTest {
         assertTrue(ride.state.value.sent)
     }
 
+    @Test fun quickReturnKeepsOriginalDelay() = runTest {
+        launch { start() }
+        advanceTimeBy(100)
+        ride.pause(currentTime)
+        advanceTimeBy(200)
+        ride.resume(currentTime) { bike }
+        advanceTimeBy(700)
+        assertEquals(0, scans)
+        runCurrent()
+        assertEquals(1, requests)
+        assertEquals(1, scans)
+    }
+
+    @Test fun returnAtFiveSecondsScansOnlyOnce() = runTest {
+        launch { start() }
+        advanceTimeBy(100)
+        ride.pause(currentTime)
+        advanceTimeBy(5000)
+        assertEquals(0, scans)
+        start()
+        repeat(2) { ride.resume(currentTime) { bike } }
+        assertEquals(1, requests)
+        assertEquals(1, scans)
+    }
+
+    @Test fun repeatedPauseCannotExtendWindow() = runTest {
+        launch { start() }
+        advanceTimeBy(100)
+        ride.pause(currentTime)
+        advanceTimeBy(100)
+        ride.resume(currentTime) { bike }
+        advanceTimeBy(100)
+        ride.pause(currentTime)
+        advanceTimeBy(4801)
+        ride.resume(currentTime) { bike }
+        assertEquals(Stage.RequiresForeground, ride.state.value.stage)
+        assertEquals(0, scans)
+        ride.scan(bike)
+        assertEquals(1, scans)
+        assertEquals(1, requests)
+    }
+
+    @Test fun interruptedReturnCannotReplay() = runTest {
+        launch { start() }
+        advanceTimeBy(100)
+        ride.pause(currentTime)
+        advanceTimeBy(1100)
+        ride.interrupt()
+        ride.resume(currentTime) { bike }
+        assertEquals(0, scans)
+        assertEquals(1, requests)
+    }
+
     @Test fun manualOpenSkipsWaitAndNeverSchedulesAScan() = runTest {
         ride.start(50, clock, bike, scanDelayMs = 5000, autoOpenPlatform = false) { true }
         assertEquals(0L, currentTime)
         assertEquals(Stage.AwaitingManualOpen, ride.state.value.stage)
         assertTrue(ride.state.value.sent)
-        ride.interrupt()
+        ride.pause(0)
+        ride.resume(2000) { bike }
         advanceTimeBy(6000)
         assertEquals(Stage.AwaitingManualOpen, ride.state.value.stage)
         assertEquals(0, scans)

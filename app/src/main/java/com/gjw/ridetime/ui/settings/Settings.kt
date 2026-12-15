@@ -187,6 +187,16 @@ fun Settings(settings: UserSettings, labels: Map<String, Int>, save: (UserSettin
             Item(R.string.appearance, R.drawable.ic_moon, stringResource(themes.getValue(settings.themeMode))) {
                 dialog = R.string.appearance
             }
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.icon_follow)) },
+                supportingContent = { Text(stringResource(R.string.icon_hint)) },
+                leadingContent = { Badge(R.drawable.mark) },
+                trailingContent = { Switch(checked = settings.iconFollowsPlatform, onCheckedChange = null) },
+                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                modifier = Modifier.toggleable(settings.iconFollowsPlatform, role = Role.Switch) {
+                    save(settings.copy(iconFollowsPlatform = it))
+                }
+            )
         }
         Group {
             Item(R.string.help, R.drawable.ic_book) { dialog = R.string.help }
