@@ -30,11 +30,4 @@ class DesktopShortcuts(private val context: Context) {
             // A locked profile or vendor launcher must not prevent entry to the app.
         }
     }
-
-    fun pinSettings(): Boolean = try {
-        manager?.isRequestPinShortcutSupported == true &&
-            manager.requestPinShortcut(settings("settings_pinned"), null)
-    } catch (_: RuntimeException) {
-        false
-    }
 }

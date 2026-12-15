@@ -2,7 +2,7 @@ package com.gjw.ridetime
 
 import android.content.Intent
 import android.provider.AlarmClock
-import com.gjw.ridetime.bike.MeituanProvider
+import com.gjw.ridetime.bike.Platform
 import com.gjw.ridetime.clock.TimerIntentFactory
 import org.junit.Assert.*
 import org.junit.Test
@@ -17,8 +17,17 @@ class IntentTest {
         assertNull(timer.`package`)
     }
 
+    @Test fun newScannersArePackageBound() {
+        val hello = Platform.HELLO.scannerIntent()
+        assertEquals("com.jingyao.easybike", hello.`package`)
+        assertEquals("hellobike://hellobike.com/scan_qr", hello.dataString)
+        val qingju = Platform.QINGJU.scannerIntent()
+        assertEquals("com.qingqikeji.blackhorse.passenger", qingju.`package`)
+        assertEquals("blackhorse://qrscan", qingju.dataString)
+    }
+
     @Test fun scanner() {
-        val scanner = MeituanProvider.scannerIntent()
+        val scanner = Platform.MEITUAN.scannerIntent()
         assertEquals(Intent.ACTION_VIEW, scanner.action)
         assertEquals("com.sankuai.meituan", scanner.`package`)
         assertEquals("imeituan://www.meituan.com/scanQRCode", scanner.dataString)

@@ -1,9 +1,17 @@
 package com.gjw.ridetime
 
 import org.junit.Assert.*
+import com.gjw.ridetime.bike.Platform
 import org.junit.Test
 
 class BrandTest {
+    @Test fun eachPlatformHasItsOwnColorAndLauncher() {
+        val brands = Platform.entries.map { Brand.forProvider(it.id) }
+        assertEquals(3, brands.map { it.launcher }.distinct().size)
+        assertEquals(3, brands.map { it.accent }.distinct().size)
+        assertEquals("com.sdu.didi.psnger", Platform.QINGJU.alternativeHome)
+    }
+
     @Test fun selectedProviderDrivesBothPaletteAndIcon() {
         val yellow = Brand.forProvider("meituan")
         val blue = Brand.forProvider("hellobike")

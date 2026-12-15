@@ -3,7 +3,9 @@ package com.gjw.ridetime.ui.home
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.gjw.ridetime.ui.settings.DurationPicker
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -17,8 +19,14 @@ import com.gjw.ridetime.ui.theme.*
 @Composable
 fun Home(
     minutes: Int, label: Int, state: LaunchState, start: () -> Unit, showClock: () -> Unit,
-    scan: () -> Unit, mode: LaunchMode, settings: () -> Unit
+    scan: () -> Unit, mode: LaunchMode, settings: () -> Unit, saveMinutes: (Int) -> Unit
 ) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    if (editing) DurationPicker(minutes, { editing = false }) {
+        editing = false
+        saveMinutes(it)
+    }
+    val provider = stringResource(label)
     val colors = MaterialTheme.colorScheme
     val rowColors = ListItemDefaults.colors(containerColor = colors.surfaceContainer)
     Column(Modifier.fillMaxWidth().padding(16.dp, 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -35,11 +43,16 @@ fun Home(
         Group {
             ListItem(
                 headlineContent = { Text(stringResource(R.string.duration), style = MaterialTheme.typography.titleMedium) },
-                leadingContent = { Badge(R.drawable.ic_time) }, colors = rowColors
+                leadingContent = { Badge(R.drawable.ic_time) },
+                trailingContent = { Icon(painterResource(R.drawable.ic_next), null, Modifier.size(18.dp)) },
+                modifier = Modifier.clickable(enabled = !state.stage.busy) { editing = true },
+                colors = rowColors
             )
             Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(stringResource(R.string.minutes, minutes), style = MaterialTheme.typography.displaySmall)
+                Text(stringResource(R.string.minutes, minutes),
+                    Modifier.fillMaxWidth().clickable(enabled = !state.stage.busy) { editing = true }.heightIn(min = 48.dp),
+                    style = MaterialTheme.typography.displaySmall)
                 if (state.stage == Stage.Idle) Text(stringResource(R.string.idle), color = colors.onSurfaceVariant)
                 Button(start, Modifier.heightIn(min = 48.dp), enabled = !state.stage.busy,
                     colors = ButtonDefaults.buttonColors(colors.primaryContainer, colors.onPrimaryContainer)) {
@@ -49,18 +62,18 @@ fun Home(
                         Stage.DispatchingTimer -> R.string.sending
                         Stage.TimerRequestSent, Stage.OpeningScanner -> R.string.opening
                         else -> R.string.start
-                    }), style = MaterialTheme.typography.titleMedium)
+                    }, provider), style = MaterialTheme.typography.titleMedium)
                 }
             }
         }
         if (state.stage != Stage.Idle) Group {
             Column(Modifier.padding(20.dp, 14.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Status(state)
+                Status(state, provider)
                 if (!state.stage.busy) {
                     OutlinedButton(showClock) { Text(stringResource(R.string.show_clock)) }
                     FilledTonalButton(scan) {
-                        Text(stringResource(if (state.stage == Stage.ScannerDispatchFailed) R.string.retry else R.string.continue_scan))
+                        Text(stringResource(if (state.stage == Stage.ScannerDispatchFailed) R.string.retry else R.string.continue_scan, provider))
                     }
                     if (state.sent) Text(stringResource(R.string.check_cancel), color = colors.onSurfaceVariant)
                 }
@@ -70,7 +83,7 @@ fun Home(
 }
 
 @Composable
-fun Status(state: LaunchState) {
+private fun Status(state: LaunchState, provider: String) {
     if (state.sent) Text(stringResource(R.string.sent))
     val message = when (state.stage) {
         Stage.Idle -> R.string.idle
@@ -85,5 +98,9 @@ fun Status(state: LaunchState) {
         Stage.Attempted -> R.string.attempted
         Stage.Home -> R.string.home_fallback
     }
-    Text(stringResource(message, state.minutes))
+    if (state.stage == Stage.ClockUnavailable || state.stage == Stage.ClockDispatchFailed) {
+        Text(stringResource(message, state.minutes))
+    } else {
+        Text(stringResource(message, provider))
+    }
 }

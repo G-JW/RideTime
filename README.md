@@ -1,12 +1,12 @@
-# RideTime · 骑时
+# Ride Time · 骑时
 
 骑行有时，还车有数。Android 8.0 起，简体中文。
 
 ## 下载测试版
 
-[下载第二版 Debug APK](https://github.com/G-JW/RideTime/releases/download/debug-1.0.0-2/RideTime-1.0.0-debug.2.apk) · [预发布记录和 SHA-256](https://github.com/G-JW/RideTime/releases/tag/debug-1.0.0-2)
+[下载第三版 Debug APK](https://github.com/G-JW/RideTime/releases/download/debug-1.0.0-3/RideTime-1.0.0-debug.3.apk) · [预发布记录和 SHA-256](https://github.com/G-JW/RideTime/releases/tag/debug-1.0.0-3)
 
-可直接覆盖安装第一版。测试包可调试，尚未完成真机验收。首次打开后返回桌面长按图标。如果没有“应用设置”，点首页右上角齿轮 → 添加设置到桌面，按系统提示确认。固定快捷方式取决于桌面支持。当前仅支持美团，配色与图标使用美团黄，系统主题图标可能覆盖底色。
+可直接覆盖安装前两版。此包可调试，尚未完成真机验收。桌面长按菜单取决于启动器支持，首页右上角齿轮始终可进入设置。
 
 ## 本地开发
 
@@ -31,11 +31,11 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
 
 ## 使用
 
-1. 首次打开默认手动开始，提醒 50 分钟。应用设置可改为 1–180 分钟。建议先设 1 分钟，检查系统时钟通知、静音和勿扰设置，锁屏等待提醒，试完手动清理。
-2. 点“开始骑行”会先提交系统倒计时，再尝试打开美团。若系统时钟需要确认，请完成操作并返回 RideTime 继续打开美团。扫码失败时只重试打开美团，避免再次开始计时。
+1. 首次打开默认手动开始，提醒 50 分钟。点首页时长或进入设置，可选 15、30、45、50、60、90 分钟，拖动滑块或用 ± 微调；也可手动输入 1–180 分钟。建议先设 1 分钟，检查系统时钟通知、静音和勿扰设置，锁屏等待提醒，试完手动清理。
+2. 点“开始骑行”会先提交系统倒计时，立即尝试打开已选平台扫码。若系统时钟需要确认，请完成操作并返回 Ride Time 继续扫码。扫码失败时只重试打开美团，避免再次开始计时。
 3. 设置中确认自动模式后，下次明确的桌面启动才可能触发。长按图标选择“应用设置”或“打开首页”均不会计时。如桌面不支持快捷菜单，从最近任务返回首页进入设置。部分桌面只恢复任务，需要手动开始。
 
-扫码、解锁和确认还车都由用户在美团操作。计时可能早于解锁。应用无法确认计时结果，无法取消外部任务，无法保证避免超时费用。请在系统时钟核实提醒，在美团确认还车成功。提醒及锁屏表现由系统和时钟决定。应用无联网服务，不采集个人数据。
+扫码、解锁和确认还车都由用户在所选平台操作。计时可能早于解锁。应用无法确认计时结果，无法取消外部任务，无法保证避免超时费用。请在系统时钟核实提醒，在所选平台确认还车成功。提醒及锁屏表现由系统和时钟决定。应用无联网服务，不采集个人数据。
 
 ## 签名和发布（仅限所有者）
 
@@ -53,6 +53,14 @@ adb install -r RideTime-v1.0.0.apk
 
 ## v1.0.0（预发布测试中）
 
-首版仅提供美团单车入口、系统倒计时、手动或自动启动、桌面快捷菜单和浅深外观。参考 [Simiely 的开发文档](https://github.com/Simiely/meituan-bike-reminder/blob/main/DEVELOPMENT.md) 独立实现。仅尝试限定美团包名的 scanQRCode 候选，明确派发失败后才尝试首页。若路径被美团忽略，请手动扫一扫。该 URI 和 1 秒切换间隔尚未实机验证，暂无已确认兼容机型。
+在设置中选择平台。三家共用一个提醒时长，主题和图标底色随选择切换。部分桌面会缓存旧图标或使用系统配色。
+
+| 平台 | 扫码入口参考 | 无法派发时 |
+|---|---|---|
+| 美团单车 · 黄 | [scanQRCode](https://github.com/Simiely/meituan-bike-reminder/blob/main/DEVELOPMENT.md) | 尝试打开美团首页 |
+| 哈啰单车 · 蓝 | [scan_qr](https://jiejingku.net/12815.html) | 尝试打开哈啰首页 |
+| 滴滴青桔 · 绿 | [blackhorse://qrscan](https://www.v2ex.com/t/1131354) | 尝试打开青桔首页，只有滴滴出行时需手动进入骑行服务 |
+
+以上为公开资料中的候选路径，未确认各 Android 版本都能直达扫码。若平台已接收请求但忽略路径，请手动扫码。没有可用目标应用时不会先请求计时。
 
 Kotlin、Coroutines、AndroidX、Material 3、Okio、ListenableFuture 和 JSpecify 采用 [Apache 2.0](app/src/main/assets/licenses/Apache-2.0.txt)。DataStore 打包的 Protobuf 适用 [BSD-3-Clause](app/src/main/assets/licenses/protobuf.txt)。第三方许可不代表本项目已授权。

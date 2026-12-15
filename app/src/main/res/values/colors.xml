@@ -1,1 +1,5 @@
-<resources><color name="gold">#F5C842</color><color name="blue">#48B5FF</color></resources>
+<resources>
+    <color name="gold">#F5C842</color>
+    <color name="blue">#48B5FF</color>
+    <color name="green">#39D6A2</color>
+</resources>

@@ -14,7 +14,7 @@ import java.io.IOException
 
 class SettingsTest {
     @get:Rule val temp = TemporaryFolder()
-    private val providers = setOf("meituan")
+    private val providers = setOf("meituan", "hellobike", "qingju")
 
     @Test fun minutes() {
         for (n in listOf(1, 50, 180)) assertEquals(n, parseMinutes(n.toString()))
@@ -27,7 +27,7 @@ class SettingsTest {
             SettingsRepository(PreferenceDataStoreFactory.create(scope = scope) { file }, providers)
         val job = SupervisorJob()
         val first = open(CoroutineScope(job + Dispatchers.IO))
-        val custom = UserSettings(1, launchMode = LaunchMode.AUTO, themeMode = ThemeMode.DARK)
+        val custom = UserSettings(1, providerId = "hellobike", launchMode = LaunchMode.AUTO, themeMode = ThemeMode.DARK)
         try {
             assertEquals(Loaded(), first.data.first())
             first.save(custom)
@@ -36,6 +36,8 @@ class SettingsTest {
         }
         val second = open(backgroundScope)
         assertEquals(Loaded(custom), second.data.first())
+        second.save(custom.copy(providerId = "qingju"))
+        assertEquals(Loaded(custom.copy(providerId = "qingju")), second.data.first())
         second.save(UserSettings())
         assertEquals(Loaded(), second.data.first())
     }

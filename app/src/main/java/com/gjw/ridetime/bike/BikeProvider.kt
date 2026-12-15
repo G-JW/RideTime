@@ -28,29 +28,37 @@ fun dispatchScanner(scan: () -> Dispatch, home: () -> Dispatch): Scan = when (sc
     }
 }
 
-class MeituanProvider(private val external: External) : BikeProvider {
-    override val id = "meituan"
-    override val label = R.string.meituan
+enum class Platform(
+    val id: String, @StringRes val label: Int, val packageName: String,
+    private val uri: String, val alternativeHome: String? = null
+) {
+    MEITUAN("meituan", R.string.meituan, "com.sankuai.meituan", "imeituan://www.meituan.com/scanQRCode"),
+    HELLO("hellobike", R.string.hello, "com.jingyao.easybike", "hellobike://hellobike.com/scan_qr"),
+    QINGJU("qingju", R.string.qingju, "com.qingqikeji.blackhorse.passenger", "blackhorse://qrscan",
+        "com.sdu.didi.psnger");
 
-    companion object {
-        private const val PACKAGE = "com.sankuai.meituan"
-        fun scannerIntent() = Intent(Intent.ACTION_VIEW, Uri.parse("imeituan://www.meituan.com/scanQRCode"))
-            .setPackage(PACKAGE)
-    }
+    fun scannerIntent() = Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(packageName)
+}
 
-    private fun home() = try {
-        external.packages.getLaunchIntentForPackage(PACKAGE)
+private class AppProvider(private val external: External, private val platform: Platform) : BikeProvider {
+    override val id = platform.id
+    override val label = platform.label
+
+    private fun home(packageName: String): Intent? = try {
+        external.packages.getLaunchIntentForPackage(packageName)?.takeIf(external::available)
     } catch (_: SecurityException) {
         null
     }
 
-    override fun available() = external.available(scannerIntent()) || home()?.let(external::available) == true
+    private fun homeIntent() = home(platform.packageName) ?: platform.alternativeHome?.let(::home)
+
+    override fun available() = external.available(platform.scannerIntent()) || homeIntent() != null
     override fun open() = dispatchScanner(
-        { external.send(scannerIntent()) },
-        { home()?.let(external::send) ?: Dispatch.Missing }
+        { external.send(platform.scannerIntent()) },
+        { homeIntent()?.let(external::send) ?: Dispatch.Missing }
     )
 }
 
 class ProviderRegistry(external: External) {
-    val providers = listOf<BikeProvider>(MeituanProvider(external)).associateBy { it.id }
+    val providers: Map<String, BikeProvider> = Platform.entries.associate { it.id to AppProvider(external, it) }
 }

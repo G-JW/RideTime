@@ -42,10 +42,6 @@ class MainActivity : ComponentActivity() {
     private val clock by lazy { SystemClockGateway(external, getString(R.string.reminder)) }
 
     private val shortcuts by lazy { DesktopShortcuts(this) }
-    private fun pinSettings() {
-        if (!shortcuts.pinSettings()) Toast.makeText(this, R.string.pin_unavailable, Toast.LENGTH_LONG).show()
-    }
-
     private var pending: Job? = null
 
     override fun onNewIntent(intent: Intent) {
@@ -91,9 +87,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         model.markAttempt(now)
-        lifecycleScope.launch {
-            model.ride.start(settings.reminderMinutes, clock, providers.getValue(settings.providerId), external::foreground)
-        }
+        model.ride.start(settings.reminderMinutes, clock, providers.getValue(settings.providerId), external::foreground)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -114,6 +108,9 @@ class MainActivity : ComponentActivity() {
         val settings = data.settings
         val page by model.page.collectAsStateWithLifecycle()
         val state by model.ride.state.collectAsStateWithLifecycle()
+        val displayState = if (state.providerId != null && state.providerId != settings.providerId) {
+            state.copy(stage = if (state.sent) Stage.RequiresForeground else Stage.Idle)
+        } else state
         val failed by model.writeError.collectAsStateWithLifecycle()
         val saving by model.saving.collectAsStateWithLifecycle()
         val prompt by model.prompt.collectAsStateWithLifecycle()
@@ -168,13 +165,14 @@ class MainActivity : ComponentActivity() {
                         if (saving) LinearProgressIndicator()
                         val bike = providers.getValue(settings.providerId)
                         when (page) {
-                            Page.Home -> Home(settings.reminderMinutes, bike.label, state,
+                            Page.Home -> Home(settings.reminderMinutes, bike.label, displayState,
                                 { start(settings) }, { notifyFailure(clock.show(), R.string.manual_clock) },
                                 {
                                     if (state.sent) model.ride.scan(bike)
                                     else model.prompt.value = R.string.without
-                                }, settings.launchMode, { model.go(Page.Settings) })
-                            Page.Settings -> Settings(settings, providers.mapValues { it.value.label }, model::save, ::pinSettings) {
+                                }, settings.launchMode, { model.go(Page.Settings) },
+                                { model.save(settings.copy(reminderMinutes = it)) })
+                            Page.Settings -> Settings(settings, providers.mapValues { it.value.label }, model::save) {
                                 model.go(Page.About)
                             }
                             Page.About -> About { url ->

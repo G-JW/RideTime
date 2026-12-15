@@ -22,7 +22,8 @@ class NavigationTest {
         assertEquals(EntryActivity::class.java.name, settings.component?.className)
         // The shortcut action wins even if a caller supplies a forged desktop event.
         activity.startActivity(Intent(settings).setFlags(0).putExtra(EntryActivity.DESKTOP, true))
-        ui.waitUntil(5000) { ui.onAllNodesWithText("添加设置到桌面").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(5000) { ui.onAllNodesWithText("启动模式").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("添加设置到桌面").assertDoesNotExist()
         ui.onNodeWithText("开始骑行").assertDoesNotExist()
     }
 

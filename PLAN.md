@@ -1,4 +1,4 @@
-# RideTime（骑时）开发计划
+# Ride Time（骑时）开发计划
 
 > 文档版本：1.0 | 日期：2026-12-16 | 目标版本：v1.0.0
 > 状态：实施中，实际进度见第 13 节。本文件是项目唯一的开发计划与验收依据，供 Codex 在仓库根目录直接执行。
@@ -14,7 +14,7 @@
 
 ## 1. 项目定义与已确认决策
 
-RideTime 是一款轻量级 Android 共享单车启动与还车提醒工具。用户触发一次操作后，应用向系统时钟提交倒计时请求，并尝试打开美团扫一扫。到期提醒由系统时钟负责，实际扫码、骑行和还车均由用户在美团完成。
+Ride Time 是一款轻量级 Android 共享单车启动与还车提醒工具。用户触发一次操作后，应用向系统时钟提交倒计时请求，并尝试打开所选平台扫一扫。到期提醒由系统时钟负责，实际扫码、骑行和还车均由用户在所选平台完成。
 
 产品口号：骑行有时，还车有数。
 
@@ -22,7 +22,7 @@ RideTime 是一款轻量级 Android 共享单车启动与还车提醒工具。�
 |---|---|
 | UI | Jetpack Compose + Material 3 |
 | 计时 | 仅调用系统时钟，不实现内置计时引擎 |
-| 首版平台 | 仅美团，预留平台适配接口 |
+| 首版平台 | 美团单车、哈啰单车、滴滴青桔 |
 | 默认启动 | 手动点击开始 |
 | 自动模式设置入口 | 桌面长按快捷菜单 |
 | 提醒时长 | 所有平台共用一个全局配置 |
@@ -34,11 +34,11 @@ RideTime 是一款轻量级 Android 共享单车启动与还车提醒工具。�
 
 | 项目 | 默认值 |
 |---|---|
-| 应用显示名 | RideTime；中文文案使用“骑时”作为副名 |
+| 应用显示名 | Ride Time；中文文案使用“骑时”作为副名 |
 | 仓库 / 工程名 | RideTime |
 | applicationId / namespace | `com.gjw.ridetime`（正式首发前确认；发布后保持稳定） |
 | debug applicationId | `com.gjw.ridetime.debug` |
-| 版本 | `versionName=1.0.0`、`versionCode=2` |
+| 版本 | `versionName=1.0.0`、`versionCode=3` |
 | minSdk | 26（Android 8.0） |
 | compileSdk / targetSdk | 初始化时选择已安装、官方支持的稳定版本，并固定具体整数；不得使用预览版 |
 | 默认提醒 | 50 分钟；整数 1–180 分钟 |
@@ -52,13 +52,13 @@ RideTime 是一款轻量级 Android 共享单车启动与还车提醒工具。�
 
 | ID | 功能 | 验收要点 |
 |---|---|---|
-| F01 | 首页手动开始 | 一次明确操作提交计时请求，随后打开美团扫码或有说明地降级 |
+| F01 | 首页手动开始 | 一次明确操作提交计时请求，随后打开所选平台扫码或有说明地降级 |
 | F02 | 自定义提醒 | 1–180 分钟整数，默认 50；非法值不能保存；重启后保留 |
-| F03 | 平台选择 | 设置页显示美团；只有已实现平台可选，新增平台无需改动核心启动流程 |
+| F03 | 平台选择 | 设置页显示美团、哈啰、青桔；只有已实现平台可选，新增平台无需改动核心启动流程 |
 | F04 | 启动模式 | 手动 / 自动；首次安装默认手动；修改后持久化 |
-| F05 | 设置快捷方式 | 长按桌面图标进入设置，绝不触发计时或美团跳转 |
+| F05 | 设置快捷方式 | 长按桌面图标进入设置，绝不触发计时或平台跳转 |
 | F06 | 系统时钟 | 通过官方 Intent 设置倒计时；失败有可理解的引导 |
-| F07 | 扫码适配 | 尝试可验证的美团扫码入口；必要时打开美团首页并提示手动扫码 |
+| F07 | 扫码适配 | 尝试可验证的平台扫码入口；必要时打开应用首页并提示手动扫码 |
 | F08 | 异常和防重复 | 未安装、无时钟处理器、跳转受限、连续点击、返回应用均有处理 |
 | F09 | 原生界面 | 首页、设置、关于；平台品牌色、浅深模式、无障碍可读性 |
 | F10 | 自动发布 | CI 检查；版本 tag 触发签名 APK 构建、验签、GitHub Release |
@@ -68,10 +68,10 @@ RideTime 是一款轻量级 Android 共享单车启动与还车提醒工具。�
 - 自动关锁、模拟点击、无障碍服务、订单读取、自动判断是否已解锁或已还车、定位追踪。
 - 内置计时器、AlarmManager、前台服务、后台常驻、开机自动运行、应用自建提醒通知。
 - 真实倒计时剩余时间、自动取消或延长系统时钟任务、管理用户已有的其他闹钟。
-- 哈啰、青桔等未验证平台的实际调用；不显示假可用功能。
+- 美团、哈啰、青桔之外的其他平台调用；不显示假可用功能。
 - 账户、后端、联网服务、广告、统计 SDK、历史骑行、费用计算、应用内更新、复杂多模块架构。
 
-**关键语义：**计时从系统时钟接受倒计时请求的阶段开始，早于实际扫码解锁。应用不能可靠获得第三方时钟的成功回执或骑行状态。系统响铃、通知、振动、锁屏显示以及厂商超级岛等特性由时钟实现及用户系统设置决定，不承诺所有机型一致。提醒只用于帮助用户记得还车，不保证避免超时费用；用户仍需在美团确认还车成功。
+**关键语义：**计时从系统时钟接受倒计时请求的阶段开始，早于实际扫码解锁。应用不能可靠获得第三方时钟的成功回执或骑行状态。系统响铃、通知、振动、锁屏显示以及厂商超级岛等特性由时钟实现及用户系统设置决定，不承诺所有机型一致。提醒只用于帮助用户记得还车，不保证避免超时费用；用户仍需在所选平台确认还车成功。
 
 ## 3. 产品交互与页面
 
@@ -81,7 +81,7 @@ RideTime 是一款轻量级 Android 共享单车启动与还车提醒工具。�
 
 ```text
 ┌────────────────────────────┐
-│ RideTime              设置 │
+│ Ride Time             设置 │
 │                            │
 │         [品牌图标]         │
 │         50 分钟            │
@@ -94,36 +94,36 @@ RideTime 是一款轻量级 Android 共享单车启动与还车提醒工具。�
 ```
 
 - 空闲时显示配置时长，不用 `50:00` 或进度环制造正在计时的误解。
-- 执行期间按钮禁用，显示“正在打开系统时钟…”或“正在打开美团…”。
+- 执行期间按钮禁用，显示“正在打开系统时钟…”或“正在打开所选平台…”。
 - 请求发出后的文案为“已向系统时钟提交倒计时请求，请确认计时已开始”，不能直接显示“骑行中”或“还车成功”。
-- 异常时显示明确可执行的操作：打开时钟检查 / 继续打开美团 / 仅重试打开美团 / 返回设置；不得要求用户在不知情时重复发起计时。
+- 异常时显示明确可执行的操作：打开时钟检查 / 继续打开所选平台 / 仅重试打开所选平台 / 返回设置；不得要求用户在不知情时重复发起计时。
 - 可以显示上次发起请求的时间（若实现），但不把它当作系统计时真实状态；首版无需持久化骑行记录。
 
 ### 3.2 设置页
 
 | 分组 | 控件 | 交互 |
 |---|---|---|
-| 骑行 | 平台 `ListItem` + 单选对话框 | 美团为唯一选项，可显示“更多平台后续支持” |
-| 骑行 | 提醒时间 `ListItem` + `AlertDialog` + `OutlinedTextField` | 整数输入；快捷值 15/30/50/60；确认后保存 |
+| 骑行 | 平台 `ListItem` + 单选对话框 | 美团、哈啰、青桔单选，默认美团 |
+| 骑行 | 提醒时间 `ListItem` + `AlertDialog` + `OutlinedTextField` | 首页可直接点时长。快捷值 15/30/45/50/60/90、滑块、±1 分钟，手动输入作为备用，确认后保存 |
 | 启动 | `RadioButton` 或单选对话框 | 手动开始 / 打开应用自动开始 |
 | 外观 | 单选对话框 | 跟随系统 / 浅色 / 深色 |
 | 其他 | `ListItem` | 使用说明、关于、恢复默认（需确认） |
 
 - DataStore 为设置唯一数据源；有效修改即时保存，输入对话框取消不写入。保存异常提示失败，不假装成功。
-- 启用自动模式之前，展示提示：“以后点击桌面图标将尝试启动计时并打开美团。长按桌面图标，选择应用设置可修改。”用户确认后再保存；保存后留在设置，不立即发起计时。
+- 启用自动模式之前，展示提示：“以后点击桌面图标将尝试启动计时并打开所选平台。长按桌面图标，选择应用设置可修改。”用户确认后再保存；保存后留在设置，不立即发起计时。
 - 有且仅有一个全局提醒时长，平台模型不得新增各自时长字段。
 - 不提供独立声音、振动、通知开关（系统时钟决定）。
 - 恢复默认仅重置应用配置，不操作外部时钟现有任务。
 
 ### 3.3 关于页
 
-显示 RideTime / 骑时、真实构建版本、项目简介、功能边界及免责声明、项目仓库（真实 URL 可用后填写）、对标项目参考链接、适用的第三方许可信息。不得冒用美团官方身份。链接由用户主动点击后交给浏览器，不要求本应用联网。
+显示 Ride Time / 骑时、真实构建版本、项目简介、功能边界及免责声明、项目仓库（真实 URL 可用后填写）、对标项目参考链接、适用的第三方许可信息。不得冒用美团官方身份。链接由用户主动点击后交给浏览器，不要求本应用联网。
 
 ### 3.4 视觉规范
 
-- 美团主色采用 `#F5C842`（金黄），浅色主按钮使用深色文字 `#202124`；深色方案使用适合深色背景的金黄系强调色。由 `lightColorScheme` / `darkColorScheme` 定义成对的 on-color 与 surface，不开启 Dynamic Color；用真实对比度检查确定最终色值。
+- 哈啰蓝 `#48B5FF`、青桔绿 `#39D6A2`，美团主色采用 `#F5C842`（金黄），浅色主按钮使用深色文字 `#202124`；深色方案使用所选平台强调色。由 `lightColorScheme` / `darkColorScheme` 定义成对的 on-color 与 surface，不开启 Dynamic Color；用真实对比度检查确定最终色值。
 - 使用 Material 3 的 `Scaffold`、`TopAppBar`、`Button`、`ListItem`、`RadioButton`、`AlertDialog` 等，不手写一套组件库。使用系统字体、系统返回、标准触摸目标（至少 48dp），支持大字体与 TalkBack。
-- 自适应 launcher icon：粗黑线条自行车配平台纯色背景，自有图形，不复制美团商标；提供前景/背景资源和常规兼容图标。必要时提供单色层供系统主题图标使用。
+- 自适应 launcher icon：简洁细黑线条自行车配平台纯色背景，自有图形，不复制美团商标；提供前景/背景资源和常规兼容图标。必要时提供单色层供系统主题图标使用。
 - 正确处理 edge-to-edge、状态栏/导航栏与 IME insets；不同屏宽及大字体下内容可滚动，不截断核心按钮。
 
 ## 4. 启动流程与防重复策略
@@ -140,8 +140,8 @@ flowchart TD
     F -->|异常| D
     F -->|已派发| G[保留本次请求阶段，不宣称计时成功]
     G --> H{仍可合法前台跳转}
-    H -->|是| I[尝试打开美团扫码]
-    H -->|否| J[返回应用后提供继续打开美团按钮]
+    H -->|是| I[尝试打开所选平台扫码]
+    H -->|否| J[返回应用后提供继续打开所选平台按钮]
     I --> K{跳转结果}
     K -->|已派发| L[本次流程结束]
     K -->|无法直达| M[打开首页或提示手动打开]
@@ -151,11 +151,11 @@ flowchart TD
 实现时按下列顺序处理：
 
 1. 等待 DataStore 完成首次读取，不能以默认值提前触发自动模式。对损坏或读取失败的设置采用安全策略：回到手动模式并提示检查设置。
-2. 验证时长、识别平台，先做时钟与美团可用性检查，避免明显无法扫码时先创建无用倒计时。
+2. 验证时长、识别平台，先做时钟与所选平台可用性检查，避免明显无法扫码时先创建无用倒计时。
 3. 在前台、一次用户操作范围内调用系统时钟。首次仅提交一个 `ACTION_SET_TIMER`；调用没有异常只能说明请求已派发。
-4. 对标项目采用约 1 秒的切换间隔。可将 1000ms 作为初始内部常量，必须通过真机验证，而非当成 Android 保证。不要使用 `Thread.sleep()`，不要阻塞主线程，也不要依赖后台 Activity 启动绕过系统限制。
-5. 如果时钟忽略 `EXTRA_SKIP_UI` 并抢占前台，或应用进入后台，停止自动派发下一步；再次回到应用时展示“继续打开美团”动作。不要在 `onResume` 直接重新开始。时钟可能前台确认、选择应用或静默处理，这些都是正常兼容性差异。
-6. 美团启动后不读取相机、订单或页面内容。若仅能打开首页，提前提示或通过返回页面说明需手动扫码。无法确定目标界面时，使用“已尝试打开美团”，不要声称“扫码成功”。
+4. 时钟请求派发后立即复核前台状态并尝试扫码，不设固定延时，不绕过系统限制。
+5. 如果时钟忽略 `EXTRA_SKIP_UI` 并抢占前台，或应用进入后台，停止自动派发下一步；再次回到应用时展示“继续打开所选平台”动作。不要在 `onResume` 直接重新开始。时钟可能前台确认、选择应用或静默处理，这些都是正常兼容性差异。
+6. 所选平台启动后不读取相机、订单或页面内容。若仅能打开首页，提前提示或通过返回页面说明需手动扫码。无法确定目标界面时，使用“已尝试打开所选平台”，不要声称“扫码成功”。
 7. 时钟请求已派发但扫码失败时，保留本次流程上下文以便仅重试扫码；提醒用户可能已有倒计时，需要时在系统时钟手动取消。扫码前检查失败则不创建计时，允许用户主动选择无提醒继续（明确提示风险，默认不继续）。
 
 ### 4.2 入口与生命周期
@@ -174,7 +174,7 @@ flowchart TD
 - 使用稳定的内部路由和一次性启动事件 ID（例如 `LaunchRequest`）。Compose 重组、配置变化、`onNewIntent` 重投递不应重复消费同一个事件。可通过 ViewModel、`SavedStateHandle`、串行锁组合实现；持久化进行中的最小请求阶段时，进程重建后禁止自动重试已可能发出的时钟请求。
 - Android 桌面点击可能复用现有任务而不产生新的明确 Intent；无法辨别新点击与任务恢复时，优先安全恢复首页，提供“开始骑行”。不能承诺所有 launcher 上每次点击图标都自动执行。需重点真机验证桌面再点击、最近任务、返回键的差异。
 - 静态快捷菜单使用 `res/xml/shortcuts.xml`，在 MAIN/LAUNCHER Activity 的 manifest meta-data 注册 `android.app.shortcuts`。设置快捷方式的 ID 保持稳定（如 `open_settings`）。目标使用明确的设置入口和 `ACTION_VIEW` 或限定自有 action，直接进入设置；外部可访问入口不得根据任意 Intent extra 自动发起骑行。debug/release 的 targetPackage 必须适配真实 applicationId（可用 source set 或验证过的资源生成方式），targetClass 为实际 Kotlin 类全名。
-- 长按快捷菜单取决于桌面支持。对于不支持的 launcher，自动流程结束后返回 RideTime 时必须仍有首页设置入口；README 说明如何返回应用，不能把设置永久锁死。
+- 长按快捷菜单取决于桌面支持。对于不支持的 launcher，自动流程结束后返回 Ride Time 时必须仍有首页设置入口；README 说明如何返回应用，不能把设置永久锁死。
 
 ### 4.3 防重复及错误模型
 
@@ -196,7 +196,7 @@ flowchart TD
 | AndroidX Lifecycle / ViewModel / SavedStateHandle | UI 状态与一次性启动事件 |
 | Navigation Compose（或简单等价路由） | 首页、设置、关于 |
 | Preferences DataStore | 本地设置；单实例、原子更新 |
-| Android Intent、PackageManager、AlarmClock | 外部时钟和美团调用 |
+| Android Intent、PackageManager、AlarmClock | 外部时钟和骑行平台调用 |
 | Gradle Kotlin DSL、Version Catalog | 可复现构建、固定依赖版本 |
 | JUnit、kotlinx-coroutines-test、Compose UI Test | 单测及 UI 测试 |
 | GitHub Actions、GitHub CLI | CI 与版本发布 |
@@ -217,16 +217,16 @@ val timerIntent = Intent(AlarmClock.ACTION_SET_TIMER).apply {
 startActivity(timerIntent)
 ```
 
-`EXTRA_LENGTH` 单位为秒，50 分钟为 3000 秒；提示语建议“RideTime：记得还车”。`EXTRA_SKIP_UI` 是请求而非强制约束。不要依赖 ActivityResult 的返回值判断计时成功。
+`EXTRA_LENGTH` 单位为秒，50 分钟为 3000 秒；提示语建议“Ride Time：记得还车”。`EXTRA_SKIP_UI` 是请求而非强制约束。不要依赖 ActivityResult 的返回值判断计时成功。
 
 - 正常情况下不指定厂商时钟包名，使用系统可处理该 Intent 的时钟；如出现多个处理器，允许系统选择界面。
-- 不支持或调用异常时，显示“系统时钟无法自动设置倒计时，请在时钟中手动设置 X 分钟”，提供打开系统时钟计时界面（若可用，例如 `AlarmClock.ACTION_SHOW_TIMERS`）或手动设置后继续美团的入口；无处理器时显示说明即可。**不使用 AlarmManager 兜底。**
+- 不支持或调用异常时，显示“系统时钟无法自动设置倒计时，请在时钟中手动设置 X 分钟”，提供打开系统时钟计时界面（若可用，例如 `AlarmClock.ACTION_SHOW_TIMERS`）或手动设置后继续所选平台的入口；无处理器时显示说明即可。**不使用 AlarmManager 兜底。**
 - 若仅希望重试计时，必须由用户主动确认，提示可能已创建过任务。不要自动执行第二次 `ACTION_SET_TIMER`，也不要用 `ACTION_DISMISS_TIMER` 操作不明确归属的任务。
 - 对于系统时钟通知被关闭、静音或其他系统限制，提供使用说明与 1 分钟真机试验流程；不宣称应用能够读取或修改外部应用的通知设置。
 
-### 5.3 美团扫码适配
+### 5.3 平台扫码适配
 
-定义 `BikeProvider` 抽象、`ProviderRegistry` 注册表与 `MeituanProvider` 实现；首版注册且只展示美团。接口应便于替换外部 Activity 调用层进行单测，例如：
+定义 `BikeProvider` 抽象、`ProviderRegistry` 注册表与 `AppProvider` 实现；由 Platform 集中管理三个平台的包名和 URI。接口应便于替换外部 Activity 调用层进行单测，例如：
 
 ```kotlin
 interface BikeProvider {
@@ -238,6 +238,8 @@ interface BikeProvider {
 }
 ```
 
+哈啰使用 `com.jingyao.easybike`，候选 `hellobike://hellobike.com/scan_qr`。青桔使用 `com.qingqikeji.blackhorse.passenger`，候选 `blackhorse://qrscan`。优先尝试独立应用；仅有滴滴出行时，通过 `com.sdu.didi.psnger` 打开首页，提示手动扫码。三家均需逐版本真机核实，外部接收 Intent 不代表已显示扫码页。
+
 美团候选包名 `com.sankuai.meituan`，需在目标机验证。对标项目文档给出的候选入口按以下顺序评估（注意：第三方内部 URI 不是官方稳定 API）：
 
 | 优先级 | 候选 URI / 入口 | 处理方式 |
@@ -248,9 +250,9 @@ interface BikeProvider {
 | 4 | PackageManager.getLaunchIntentForPackage | 美团首页，明确提示用户手动扫码 |
 | 5 | 无法启动 / 未安装 | 提示安装或更新美团，保留手动操作方式 |
 
-- 用 `Intent.ACTION_VIEW` + `Uri.parse()`，必要时 `setPackage()` 限定目标美团，避免其他应用拦截；不得扫描设备全部 APP，不使用非公开组件绕过权限。
+- 用 `Intent.ACTION_VIEW` + `Uri.parse()`，必要时 `setPackage()` 限定目标应用，避免其他应用拦截；不得扫描设备全部 APP，不使用非公开组件绕过权限。
 - 仅在未派发、无匹配处理器或明确抛出异常时尝试下一个候选；若已经成功派发，即停止自动尝试。外部 Activity 可能接收 URI 但忽略路径，不能据此断言真的到了扫码页，也不能再盲目发送另一个 Intent。
-- 真机阶段记录每个入口对应的美团版本、Android / 厂商版本、实际页面与是否需要手动操作。优先使用已证实的入口，可删除未验证或失效候选；README 明示限制。
+- 真机阶段记录每个入口对应的平台版本、Android / 厂商版本、实际页面与是否需要手动操作。优先使用已证实的入口，可删除未验证或失效候选；README 明示限制。
 - 将包名和 URI 集中于 provider 内。未来新增平台仅需注册 provider、增加标签资源、按需增加可见性声明与测试；无需重写计时流程。
 
 ### 5.4 Manifest 与权限
@@ -261,6 +263,9 @@ interface BikeProvider {
 <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 <queries>
     <package android:name="com.sankuai.meituan" />
+    <package android:name="com.jingyao.easybike" />
+    <package android:name="com.qingqikeji.blackhorse.passenger" />
+    <package android:name="com.sdu.didi.psnger" />
     <intent>
         <action android:name="android.intent.action.SET_TIMER" />
     </intent>
@@ -303,7 +308,7 @@ RideTime/
 │       │   │   │   ├── about/
 │       │   │   │   └── theme/
 │       │   │   ├── data/             # UserSettings、SettingsRepository、DataStore
-│       │   │   ├── bike/             # BikeProvider、ProviderRegistry、MeituanProvider
+│       │   │   ├── bike/             # BikeProvider、ProviderRegistry、AppProvider
 │       │   │   ├── clock/            # SystemClockGateway、TimerIntentFactory
 │       │   │   ├── ride/             # RideCoordinator、LaunchRequest、LaunchState
 │       │   │   └── platform/         # 外部 Intent 派发、能力检测
@@ -359,8 +364,8 @@ adb devices
 
 ### 7.2 应用标识、版本和产物
 
-- 正式包 `com.gjw.ridetime`；debug 添加 `.debug`，应用显示名建议 `RideTime Debug`，与 release 并存。快捷菜单需分别验证。
-- 首版 `versionName=1.0.0`、`versionCode=2`，后续每次正式发布严格增加 versionCode。以仓库内唯一版本来源为准，Git tag `vX.Y.Z` 必须与 versionName 一致。
+- 正式包 `com.gjw.ridetime`；debug 添加 `.debug`，应用显示名为 `Ride Time`，与 release 并存。快捷菜单需分别验证。
+- 首版 `versionName=1.0.0`、`versionCode=3`，后续每次正式发布严格增加 versionCode。以仓库内唯一版本来源为准，Git tag `vX.Y.Z` 必须与 versionName 一致。
 - Debug 自动使用本地 debug key，不依赖正式密钥。Release 必须使用项目长期持有的同一签名密钥；不把未签名产物或 debug 签名产物作为正式版本发布。
 - GitHub Release 附件命名 `RideTime-v1.0.0.apk`、`RideTime-v1.0.0.apk.sha256`。不做 AAB / Play App Signing。
 
@@ -486,7 +491,7 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 | Compose UI | 首次手动模式、设置可达、非法输入、自动模式确认、主题切换、错误提示 |
 | 发布 | 缺少签名信息时 release 失败；debug 正常；tag、versionName、签名和 APK checksum 一致 |
 
-外部时钟和美团使用 fake gateway 进行单测；Compose 测试使用可控依赖，避免真实打开骑行订单。不能用这些测试代替真机集成测试。
+外部时钟和骑行平台使用 fake gateway 进行单测；Compose 测试使用可控依赖，避免真实打开骑行订单。不能用这些测试代替真机集成测试。
 
 ### 9.2 真机验收矩阵
 
@@ -498,13 +503,13 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 |---|---|---|
 | T01 | 首次安装、启动 | 首页可见；50 分钟、美团、手动模式；不跳转 |
 | T02 | 修改为 1 分钟并重启 | 配置保留、手动开始仅发起一个系统倒计时 |
-| T03 | 点击开始并验证美团 | 系统时钟可查到正确倒计时；记录美团实际扫码页面；不误报结果 |
+| T03 | 逐个平台点击开始 | 系统时钟可查到正确倒计时；记录各平台实际扫码页面；不误报结果 |
 | T04 | 锁屏并等待 1 分钟 | 核实真实系统提醒与声音/振动表现；记录 DND/时钟通知状态 |
-| T05 | 时钟前台确认 / 选择器 | 不非法后台跳转；返回后可继续美团；不重复创建计时 |
+| T05 | 时钟前台确认 / 选择器 | 不非法后台跳转；返回后可继续所选平台；不重复创建计时 |
 | T06 | 自动模式桌面首次启动及再次明确点击 | 已保存自动模式才执行；单次触发不重复；无法识别桌面复用时安全回退 |
-| T07 | 长按应用设置 / 打开首页 | 不启动计时或美团；能切回手动；debug/release 各验证一次 |
+| T07 | 长按应用设置 / 打开首页 | 不启动计时或骑行平台；能切回手动；debug/release 各验证一次 |
 | T08 | 最近任务、返回键、旋转、进程重建 | 不重新提交已可能派发的计时请求 |
-| T09 | 未安装美团 / URI 不可用 | 清晰提示；已知美团缺失时不先创建计时；降级首页可用 |
+| T09 | 未安装所选平台 / URI 不可用 | 清晰提示；已知所选平台缺失时不先创建计时；降级首页可用 |
 | T10 | 时钟不可用 / 时钟请求异常 | 不宣称成功；明确手动设置步骤；无内置引擎兜底 |
 | T11 | 连续点击 / 扫码重试 | 一次流程仅一次计时请求；重试扫码不创建新倒计时 |
 | T12 | 浅色、深色、大字体 | 界面与系统栏显示正常、无截断、控件可读 |
@@ -524,7 +529,7 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 ### P1：优先验证核心系统能力（`feat: validate clock and Meituan launch`）
 
 - [x] 实现系统时钟 Intent factory / gateway 与最小权限。
-- [x] 实现 BikeProvider / MeituanProvider / Registry 及候选入口集中管理。
+- [x] 实现 BikeProvider / AppProvider / Registry 及候选入口集中管理。
 - [x] 实现临时或正式手动入口，从合法前台按时钟→美团顺序执行，正确处理失败和后台限制。
 - [ ] 编写单元测试；目标机测试 1 分钟倒计时、扫码页面、时钟前台行为、返回与锁屏。记录证据与可用 URI，不将对标结果当作本机结果。
 
@@ -583,7 +588,7 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 - [Android Gradle Plugin](https://developer.android.com/build/releases/about-agp)、[Java/JDK 兼容](https://developer.android.com/build/jdks)、[应用签名](https://developer.android.com/studio/publish/app-signing)。
 - [GitHub Actions Secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)、[Workflow 语法](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)、[安全实践](https://docs.github.com/en/actions/reference/security/secure-use)。
 
-未来若扩展哈啰、青桔等，只需增加已验证的 provider；不因此自动引入内置计时器。其他功能须另行确认后更新本文件，不提前实现。
+未来若扩展更多平台，只需增加已验证的 provider；不因此自动引入内置计时器。其他功能须另行确认后更新本文件，不提前实现。
 
 ## 13. 执行记录（Codex 后续维护）
 
@@ -629,3 +634,12 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 - 按用户截图调整 F09。首页、设置与关于采用圆角卡片，主题与粗黑自行车底色由已选平台决定。美团黄默认启用；仅预留哈啰蓝资源和禁用的桌面别名，未注册未经验证的骑行服务。系统主题图标可能覆盖应用配色。
 - F05 保留静态双快捷菜单，补充图标，拆分桌面启动与安全入口。系统未登记静态设置项时补动态项；设置页可主动请求固定到桌面。不增加权限。若桌面不提供此能力，可从最近任务返回首页点齿轮。
 - 本地 14 项 JVM 通过，两种变体 Lint 各 0 错误、4 警告。Debug APK 与 6 项设备测试编译成功，aapt 核对两种变体的快捷菜单图标、目标包名及入口类。尚无已授权设备，T07、T12 和覆盖安装待用户复测。
+
+### 2026-12-16 第三轮真机验收
+
+- 用户授权继续迭代并发布第三版 Debug 预发布包。显示名 Ride Time，沿用原包名与签名，versionCode 3。移除“添加设置到桌面”选项，保留长按和首页齿轮。简化车架，黑色线宽从 4.6 调至 3.5。
+- [x] F01、F06、F08：用户反馈原版系统时钟正常。移除一秒等待，派发后立即尝试扫码，保留中断保护和重复确认。新时序仍待真机复核。
+- [x] F02：首页和设置共用快捷时长、滑块和微调，手动输入需显式展开。
+- [x] F03、F07、F09：新增哈啰、青桔和配色、桌面图标联动。扫码 URI 资料见 README，未宣称真机直达。
+- [x] 本地 16 项 JVM 通过，含无等待派发、前台中断、跨平台保存与重开。Debug 构建与 7 项设备测试编译通过。双变体 Lint 各 0 错误、4 警告。aapt 复核应用名、包可见性与桌面别名，apksigner 验证与第二版同证书。
+- [ ] BLOCKED：无已授权设备，三平台实际扫码页面、图标切换、时钟与扫码连续派发、T07 及 T12 等需真机复测。正式签名与发布继续遵循 §9。

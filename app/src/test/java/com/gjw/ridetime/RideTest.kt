@@ -4,9 +4,7 @@ import com.gjw.ridetime.bike.*
 import com.gjw.ridetime.clock.ClockGateway
 import com.gjw.ridetime.platform.Dispatch
 import com.gjw.ridetime.ride.*
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.yield
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -18,10 +16,12 @@ class RideTest {
     private var hasClock = true
     private var result = Dispatch.Sent
     private var scanResult = Scan.Attempted
+    private var onRequest: () -> Unit = {}
     private val clock = object : ClockGateway {
         override fun available() = hasClock
         override fun request(minutes: Int): Dispatch {
             requests++
+            onRequest()
             return result
         }
         override fun show() = Dispatch.Sent
@@ -35,7 +35,16 @@ class RideTest {
             return scanResult
         }
     }
-    private suspend fun start() = ride.start(50, clock, bike) { true }
+    private fun start() = ride.start(50, clock, bike) { true }
+
+    @Test fun scanImmediatelyAfterTimerWithoutWaiting() {
+        onRequest = { assertEquals(0, scans) }
+        start()
+        assertEquals(1, requests)
+        assertEquals(1, scans)
+        assertEquals(bike.id, ride.state.value.providerId)
+        assertTrue(ride.state.value.sent)
+    }
 
     @Test fun preflight() = runTest {
         installed = false
@@ -60,11 +69,11 @@ class RideTest {
     }
 
     @Test fun interruptEvenIfAlreadyBack() = runTest {
-        val job = launch { start() }
-        yield()
+        onRequest = {
+            start()
+            ride.interrupt()
+        }
         start()
-        ride.interrupt()
-        job.join()
         assertEquals(1, requests)
         assertEquals(0, scans)
         assertEquals(Stage.RequiresForeground, ride.state.value.stage)
@@ -75,10 +84,8 @@ class RideTest {
         ride.start(1, clock, bike) { false }
         assertEquals(0, requests)
         var visible = true
-        val job = launch { ride.start(1, clock, bike) { visible } }
-        yield()
-        visible = false
-        job.join()
+        onRequest = { visible = false }
+        ride.start(1, clock, bike) { visible }
         assertEquals(1, requests)
         assertEquals(0, scans)
         assertEquals(Stage.RequiresForeground, ride.state.value.stage)

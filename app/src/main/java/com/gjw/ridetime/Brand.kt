@@ -5,10 +5,10 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.annotation.ColorRes
 
-// A palette is not a registered BikeProvider. Blue remains dormant until its provider is verified.
 enum class Brand(val providerId: String, @ColorRes val accent: Int, val launcher: String) {
     MEITUAN("meituan", R.color.gold, "com.gjw.ridetime.LauncherActivity"),
-    HELLO("hellobike", R.color.blue, "com.gjw.ridetime.BlueLauncher");
+    HELLO("hellobike", R.color.blue, "com.gjw.ridetime.BlueLauncher"),
+    QINGJU("qingju", R.color.green, "com.gjw.ridetime.GreenLauncher");
 
     companion object {
         fun forProvider(id: String) = entries.firstOrNull { it.providerId == id } ?: MEITUAN

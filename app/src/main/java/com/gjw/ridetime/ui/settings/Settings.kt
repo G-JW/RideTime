@@ -1,6 +1,10 @@
 package com.gjw.ridetime.ui.settings
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -55,20 +59,48 @@ private fun <T> Choices(title: Int, options: Map<T, Int>, selected: T, close: ()
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Duration(minutes: Int, close: () -> Unit, save: (Int) -> Unit) {
-    var input by rememberSaveable { mutableStateOf(minutes.toString()) }
-    val valid = parseMinutes(input)
+fun DurationPicker(minutes: Int, close: () -> Unit, save: (Int) -> Unit) {
+    var selected by rememberSaveable { mutableIntStateOf(minutes) }
+    var typing by rememberSaveable { mutableStateOf(false) }
+    var input by rememberSaveable { mutableStateOf("") }
+    val valid = if (typing) parseMinutes(input) else selected
     AlertDialog(onDismissRequest = close, title = { Text(stringResource(R.string.duration)) },
         text = {
-            Column {
-                OutlinedTextField(input, { input = it }, singleLine = true,
-                    label = { Text(stringResource(R.string.range)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    isError = valid == null,
-                    supportingText = { if (valid == null) Text(stringResource(R.string.invalid)) })
-                FlowRow {
-                    for (n in listOf(15, 30, 50, 60)) {
-                        TextButton({ input = n.toString() }) { Text(stringResource(R.string.minutes, n)) }
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (typing) {
+                    OutlinedTextField(input, { input = it }, singleLine = true,
+                        label = { Text(stringResource(R.string.range)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        isError = valid == null,
+                        supportingText = { if (valid == null) Text(stringResource(R.string.invalid)) })
+                } else {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        val less = stringResource(R.string.less)
+                        val more = stringResource(R.string.more)
+                        FilledTonalIconButton({ selected = (selected - 1).coerceAtLeast(1) }, enabled = selected > 1,
+                            modifier = Modifier.semantics { contentDescription = less }) {
+                            Text(stringResource(R.string.minus), style = MaterialTheme.typography.titleLarge)
+                        }
+                        Text(stringResource(R.string.minutes, selected), Modifier.weight(1f),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            style = MaterialTheme.typography.headlineSmall)
+                        FilledTonalIconButton({ selected = (selected + 1).coerceAtMost(180) }, enabled = selected < 180,
+                            modifier = Modifier.semantics { contentDescription = more }) {
+                            Text(stringResource(R.string.plus), style = MaterialTheme.typography.titleLarge)
+                        }
+                    }
+                    val rangeLabel = stringResource(R.string.range)
+                    Slider(selected.toFloat(), { selected = kotlin.math.round(it).toInt() },
+                        valueRange = 1f..180f, modifier = Modifier.semantics { contentDescription = rangeLabel })
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (n in listOf(15, 30, 45, 50, 60, 90)) {
+                            FilterChip(selected == n, { selected = n },
+                                label = { Text(stringResource(R.string.minutes, n)) })
+                        }
+                    }
+                    TextButton({ input = selected.toString(); typing = true }) {
+                        Text(stringResource(R.string.custom))
                     }
                 }
             }
@@ -78,7 +110,7 @@ private fun Duration(minutes: Int, close: () -> Unit, save: (Int) -> Unit) {
 }
 
 @Composable
-fun Settings(settings: UserSettings, labels: Map<String, Int>, save: (UserSettings) -> Unit, pin: () -> Unit, about: () -> Unit) {
+fun Settings(settings: UserSettings, labels: Map<String, Int>, save: (UserSettings) -> Unit, about: () -> Unit) {
     var dialog by rememberSaveable { mutableIntStateOf(0) }
     val close = { dialog = 0 }
     fun update(value: UserSettings) {
@@ -102,7 +134,6 @@ fun Settings(settings: UserSettings, labels: Map<String, Int>, save: (UserSettin
             Item(R.string.launch, R.drawable.ic_play, stringResource(modes.getValue(settings.launchMode))) {
                 dialog = R.string.launch
             }
-            Item(R.string.pin, R.drawable.ic_pin, stringResource(R.string.pin_hint), pin)
             Item(R.string.appearance, R.drawable.ic_moon, stringResource(themes.getValue(settings.themeMode))) {
                 dialog = R.string.appearance
             }
@@ -115,7 +146,7 @@ fun Settings(settings: UserSettings, labels: Map<String, Int>, save: (UserSettin
     }
     when (dialog) {
         R.string.platform -> Choices(dialog, labels, settings.providerId, close) { update(settings.copy(providerId = it)) }
-        R.string.duration -> Duration(settings.reminderMinutes, close) { update(settings.copy(reminderMinutes = it)) }
+        R.string.duration -> DurationPicker(settings.reminderMinutes, close) { update(settings.copy(reminderMinutes = it)) }
         R.string.appearance -> Choices(dialog, themes, settings.themeMode, close) { update(settings.copy(themeMode = it)) }
         R.string.launch -> Choices(dialog, modes, settings.launchMode, close) {
             if (it == LaunchMode.AUTO) dialog = R.string.auto_warning else update(settings.copy(launchMode = it))

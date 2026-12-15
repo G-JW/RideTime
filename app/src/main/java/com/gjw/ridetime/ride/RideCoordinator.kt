@@ -4,7 +4,6 @@ import com.gjw.ridetime.bike.BikeProvider
 import com.gjw.ridetime.bike.Scan
 import com.gjw.ridetime.clock.ClockGateway
 import com.gjw.ridetime.platform.Dispatch
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -16,7 +15,7 @@ enum class Stage {
     val busy get() = this == DispatchingTimer || this == TimerRequestSent || this == OpeningScanner
 }
 
-data class LaunchState(val stage: Stage = Stage.Idle, val sent: Boolean = false, val minutes: Int = 50)
+data class LaunchState(val stage: Stage = Stage.Idle, val sent: Boolean = false, val minutes: Int = 50, val providerId: String? = null)
 
 // All operations run on the main thread. Gateways belong to the foreground Activity.
 class RideCoordinator(initial: LaunchState = LaunchState()) {
@@ -33,10 +32,10 @@ class RideCoordinator(initial: LaunchState = LaunchState()) {
         current.value = current.value.copy(stage = stage)
     }
 
-    suspend fun start(minutes: Int, clock: ClockGateway, bike: BikeProvider, foreground: () -> Boolean) {
+    fun start(minutes: Int, clock: ClockGateway, bike: BikeProvider, foreground: () -> Boolean) {
         if (current.value.stage.busy || minutes !in 1..180) return
         val token = ++generation
-        current.value = LaunchState(Stage.DispatchingTimer, minutes = minutes)
+        current.value = LaunchState(Stage.DispatchingTimer, minutes = minutes, providerId = bike.id)
         if (!foreground()) return update(Stage.RequiresForeground)
         if (!bike.available()) return update(Stage.ProviderUnavailable)
         if (!clock.available()) return update(Stage.ClockUnavailable)
@@ -44,16 +43,14 @@ class RideCoordinator(initial: LaunchState = LaunchState()) {
             Dispatch.Background -> return update(Stage.RequiresForeground)
             Dispatch.Unknown -> return update(Stage.UnknownExternalResult)
             Dispatch.Missing, Dispatch.Denied -> return update(Stage.ClockDispatchFailed)
-            Dispatch.Sent -> current.value = LaunchState(Stage.TimerRequestSent, true, minutes)
+            Dispatch.Sent -> current.value = LaunchState(Stage.TimerRequestSent, true, minutes, bike.id)
         }
-        delay(1000)
-        if (token != generation) return
-        if (!foreground()) return update(Stage.RequiresForeground)
+        if (token != generation || !foreground()) return update(Stage.RequiresForeground)
         scan(bike)
     }
 
     fun scan(bike: BikeProvider) {
-        update(Stage.OpeningScanner)
+        current.value = current.value.copy(stage = Stage.OpeningScanner, providerId = bike.id)
         update(when (bike.open()) {
             Scan.Attempted -> Stage.Attempted
             Scan.Home -> Stage.Home
