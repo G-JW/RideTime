@@ -2,6 +2,10 @@
     <string name="app_name">Ride Time</string>
     <string name="meituan">美团单车</string>
     <string name="hello">哈啰单车</string>
+    <string name="hello_hint">默认使用支付宝扫一扫。请在系统时钟确认倒计时已开始。</string>
+    <string name="qingju_hint">如只打开滴滴首页，请手动点扫码。请在系统时钟确认倒计时已开始。</string>
+    <string name="alipay_attempt">已尝试打开支付宝扫一扫，请扫描哈啰单车二维码。</string>
+    <string name="didi_home">已尝试打开应用首页，请在滴滴或青桔中手动点扫码。</string>
     <string name="qingju">滴滴青桔</string>
     <string name="custom">手动输入</string>
     <string name="less">减少 1 分钟</string>
@@ -36,6 +40,10 @@
     <string name="duration">提醒时间</string>
     <string name="range">分钟（1–180）</string>
     <string name="invalid">请输入 1 到 180 之间的整数</string>
+    <string name="scan_delay">扫码延迟</string>
+    <string name="delay_seconds">%1$.1f 秒</string>
+    <string name="delay_hint">向系统时钟提交请求后，等多久再打开扫码。默认 1 秒，可调 0.1–5 秒。若倒计时未建立，请尝试延长等待。</string>
+    <string name="wait_scan">正在等待打开扫码…</string>
     <string name="launch">启动模式</string>
     <string name="manual">手动开始</string>
     <string name="auto">打开应用自动开始</string>
@@ -46,7 +54,7 @@
     <string name="dark">深色</string>
 
     <string name="help">使用说明</string>
-    <string name="guide">点首页的时长可快速修改提醒。开始骑行后请确认系统时钟已计时，并在所选平台扫码。如果时钟停在前台，确认后返回此处继续。\n\n青桔优先使用独立应用。若只有滴滴出行，请在首页手动选择骑行服务。\n\n建议先设置 1 分钟，检查时钟通知、静音和勿扰设置，锁屏等待提醒，测试后清理倒计时。</string>
+    <string name="guide">点首页的时长可快速修改提醒。开始骑行后请确认系统时钟已计时，并在所选平台扫码。如果时钟停在前台，确认后返回此处继续。\n\n哈啰默认使用支付宝扫一扫。青桔尝试青桔和滴滴的扫码入口，若仅打开滴滴首页，请手动点扫码。\n\n建议先设置 1 分钟，检查时钟通知、静音和勿扰设置，锁屏等待提醒，测试后清理倒计时。</string>
     <string name="about">关于</string>
     <string name="version">Ride Time · 骑时 %1$s (%2$d)</string>
     <string name="intro">骑行有时，还车有数。\n\n本工具独立开发，与各骑行平台无隶属关系。仅提交系统倒计时请求并尝试打开所选平台，不读取订单、不追踪位置、不收集或上传个人数据。</string>
@@ -55,7 +63,7 @@
     <string name="license">Kotlin、Coroutines、AndroidX、Material 3、Okio、ListenableFuture 与 JSpecify · Apache License 2.0 ↗</string>
     <string name="browser_error">无法打开链接，请检查浏览器。</string>
     <string name="reset">恢复默认</string>
-    <string name="reset_message">恢复 50 分钟、美团、手动开始和跟随系统外观？不会取消系统时钟的倒计时。</string>
+    <string name="reset_message">恢复 50 分钟提醒、1 秒扫码延迟、美团、手动开始和跟随系统外观？不会取消系统时钟的倒计时。</string>
     <string name="ok">确认</string>
     <string name="cancel">取消</string>
     <string name="read_error">配置异常，已回到手动模式，请检查设置。</string>

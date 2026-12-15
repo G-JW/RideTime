@@ -3,6 +3,7 @@
     <queries>
         <package android:name="com.sankuai.meituan"/>
         <package android:name="com.jingyao.easybike"/>
+        <package android:name="com.eg.android.AlipayGphone"/>
         <package android:name="com.qingqikeji.blackhorse.passenger"/>
         <package android:name="com.sdu.didi.psnger"/>
         <intent><action android:name="android.intent.action.SET_TIMER"/></intent>

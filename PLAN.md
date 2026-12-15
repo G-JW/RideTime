@@ -38,7 +38,7 @@ Ride Time 是一款轻量级 Android 共享单车启动与还车提醒工具。�
 | 仓库 / 工程名 | RideTime |
 | applicationId / namespace | `com.gjw.ridetime`（正式首发前确认；发布后保持稳定） |
 | debug applicationId | `com.gjw.ridetime.debug` |
-| 版本 | `versionName=1.0.0`、`versionCode=3` |
+| 版本 | `versionName=1.0.0`、`versionCode=4` |
 | minSdk | 26（Android 8.0） |
 | compileSdk / targetSdk | 初始化时选择已安装、官方支持的稳定版本，并固定具体整数；不得使用预览版 |
 | 默认提醒 | 50 分钟；整数 1–180 分钟 |
@@ -105,6 +105,7 @@ Ride Time 是一款轻量级 Android 共享单车启动与还车提醒工具。�
 |---|---|---|
 | 骑行 | 平台 `ListItem` + 单选对话框 | 美团、哈啰、青桔单选，默认美团 |
 | 骑行 | 提醒时间 `ListItem` + `AlertDialog` + `OutlinedTextField` | 首页可直接点时长。快捷值 15/30/45/50/60/90、滑块、±1 分钟，手动输入作为备用，确认后保存 |
+| 启动 | 扫码延迟 | 0.1–5 秒，步长 0.1 秒，默认 1 秒。支持 0.5、1、1.5、2 秒快捷值，所有平台共用 |
 | 启动 | `RadioButton` 或单选对话框 | 手动开始 / 打开应用自动开始 |
 | 外观 | 单选对话框 | 跟随系统 / 浅色 / 深色 |
 | 其他 | `ListItem` | 使用说明、关于、恢复默认（需确认） |
@@ -153,7 +154,7 @@ flowchart TD
 1. 等待 DataStore 完成首次读取，不能以默认值提前触发自动模式。对损坏或读取失败的设置采用安全策略：回到手动模式并提示检查设置。
 2. 验证时长、识别平台，先做时钟与所选平台可用性检查，避免明显无法扫码时先创建无用倒计时。
 3. 在前台、一次用户操作范围内调用系统时钟。首次仅提交一个 `ACTION_SET_TIMER`；调用没有异常只能说明请求已派发。
-4. 时钟请求派发后立即复核前台状态并尝试扫码，不设固定延时，不绕过系统限制。
+4. 时钟请求派发后非阻塞等待，默认 1 秒，复核前台状态再尝试扫码。等待中断后不自动重启，不绕过系统限制。
 5. 如果时钟忽略 `EXTRA_SKIP_UI` 并抢占前台，或应用进入后台，停止自动派发下一步；再次回到应用时展示“继续打开所选平台”动作。不要在 `onResume` 直接重新开始。时钟可能前台确认、选择应用或静默处理，这些都是正常兼容性差异。
 6. 所选平台启动后不读取相机、订单或页面内容。若仅能打开首页，提前提示或通过返回页面说明需手动扫码。无法确定目标界面时，使用“已尝试打开所选平台”，不要声称“扫码成功”。
 7. 时钟请求已派发但扫码失败时，保留本次流程上下文以便仅重试扫码；提醒用户可能已有倒计时，需要时在系统时钟手动取消。扫码前检查失败则不创建计时，允许用户主动选择无提醒继续（明确提示风险，默认不继续）。
@@ -238,7 +239,7 @@ interface BikeProvider {
 }
 ```
 
-哈啰使用 `com.jingyao.easybike`，候选 `hellobike://hellobike.com/scan_qr`。青桔使用 `com.qingqikeji.blackhorse.passenger`，候选 `blackhorse://qrscan`。优先尝试独立应用；仅有滴滴出行时，通过 `com.sdu.didi.psnger` 打开首页，提示手动扫码。三家均需逐版本真机核实，外部接收 Intent 不代表已显示扫码页。
+哈啰默认使用支付宝 `com.eg.android.AlipayGphone` 的 `alipays://platformapi/startapp?saId=10000007`，仅尝试打开扫一扫，不传入二维码内容。无法派发时依次查找支付宝和哈啰首页。青桔使用 `blackhorse://qrscan`，依次限定 `com.qingqikeji.blackhorse.passenger` 与 `com.sdu.didi.psnger`。不假设滴滴支持该入口，无法派发时优先打开滴滴首页并提示手动扫码。已派发或结果未知时立即停止尝试。
 
 美团候选包名 `com.sankuai.meituan`，需在目标机验证。对标项目文档给出的候选入口按以下顺序评估（注意：第三方内部 URI 不是官方稳定 API）：
 
@@ -264,6 +265,7 @@ interface BikeProvider {
 <queries>
     <package android:name="com.sankuai.meituan" />
     <package android:name="com.jingyao.easybike" />
+    <package android:name="com.eg.android.AlipayGphone" />
     <package android:name="com.qingqikeji.blackhorse.passenger" />
     <package android:name="com.sdu.didi.psnger" />
     <intent>
@@ -339,10 +341,11 @@ data class UserSettings(
     val providerId: String = "meituan",
     val launchMode: LaunchMode = LaunchMode.MANUAL,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val scanDelayMs: Int = 1000,
 )
 ```
 
-DataStore 键使用稳定字符串：`reminder_minutes`、`provider_id`、`launch_mode`、`theme_mode`。未知枚举、未知平台或越界值安全回退；自动模式下遇到无效配置优先改为手动。Flow 输出供 ViewModel 收集；UI 使用 `collectAsStateWithLifecycle`。保存配置与 UI 确认顺序一致，不对同一次写操作重复执行副作用。启动状态与外部计时真实状态分离，不保存虚构的 ride status。
+DataStore 键使用稳定字符串：`reminder_minutes`、`provider_id`、`launch_mode`、`theme_mode`、`scan_delay_ms`。未知枚举、未知平台或越界值安全回退；自动模式下遇到无效配置优先改为手动。Flow 输出供 ViewModel 收集；UI 使用 `collectAsStateWithLifecycle`。保存配置与 UI 确认顺序一致，不对同一次写操作重复执行副作用。启动状态与外部计时真实状态分离，不保存虚构的 ride status。
 
 ## 7. 本地环境、应用包与签名
 
@@ -365,7 +368,7 @@ adb devices
 ### 7.2 应用标识、版本和产物
 
 - 正式包 `com.gjw.ridetime`；debug 添加 `.debug`，应用显示名为 `Ride Time`，与 release 并存。快捷菜单需分别验证。
-- 首版 `versionName=1.0.0`、`versionCode=3`，后续每次正式发布严格增加 versionCode。以仓库内唯一版本来源为准，Git tag `vX.Y.Z` 必须与 versionName 一致。
+- 首版 `versionName=1.0.0`、`versionCode=4`，后续每次正式发布严格增加 versionCode。以仓库内唯一版本来源为准，Git tag `vX.Y.Z` 必须与 versionName 一致。
 - Debug 自动使用本地 debug key，不依赖正式密钥。Release 必须使用项目长期持有的同一签名密钥；不把未签名产物或 debug 签名产物作为正式版本发布。
 - GitHub Release 附件命名 `RideTime-v1.0.0.apk`、`RideTime-v1.0.0.apk.sha256`。不做 AAB / Play App Signing。
 
@@ -643,3 +646,11 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 - [x] F03、F07、F09：新增哈啰、青桔和配色、桌面图标联动。扫码 URI 资料见 README，未宣称真机直达。
 - [x] 本地 16 项 JVM 通过，含无等待派发、前台中断、跨平台保存与重开。Debug 构建与 7 项设备测试编译通过。双变体 Lint 各 0 错误、4 警告。aapt 复核应用名、包可见性与桌面别名，apksigner 验证与第二版同证书。
 - [ ] BLOCKED：无已授权设备，三平台实际扫码页面、图标切换、时钟与扫码连续派发、T07 及 T12 等需真机复测。正式签名与发布继续遵循 §9。
+
+### 2026-12-16 第四轮真机验收
+
+- 用户反馈第三版立即跳转后系统倒计时未建立，哈啰无法正常扫码，青桔只能进入滴滴首页。T02/T03 对应路径未通过。用户确认推送并发布第四版 Debug 预发布包，沿用调试证书，versionCode 4。
+- [x] 默认等待 1 秒；设置中可调整扫码延迟并持久化，旧版升级缺键时保留其余设置。等待中离开前台则停止自动跳转，只重试扫码不重复计时。
+- [x] 哈啰改用支付宝扫一扫。青桔尝试由滴滴接收扫码链接，不支持时按用户选择保留滴滴首页手动扫码。未新增通知、精确闹钟或后台权限，未引入内部计时。
+- [x] 22 项 JVM 测试通过，包含默认与自定义延迟、重复点击、前后台中断、手动继续、平台路由、设置迁移与重置。Debug、7 项设备测试编译通过。两种变体 Lint 各 0 错误、4 警告。已核对包名、支付宝可见性、调试签名与第三版一致。
+- [ ] BLOCKED：红米 K80U 上的倒计时建立、锁屏响铃和平台扫码页面需重新验收。无法通过 Intent 派发确认计时实际生效。

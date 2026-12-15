@@ -20,11 +20,17 @@ val Context.settingsStore by preferencesDataStore(
 
 enum class LaunchMode { MANUAL, AUTO }
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
+const val DEFAULT_SCAN_DELAY_MS = 1000
+const val SCAN_STEP_MS = 100
+const val MAX_SCAN_DELAY_MS = 5000
+fun validScanDelay(ms: Int) = ms in SCAN_STEP_MS..MAX_SCAN_DELAY_MS && ms % SCAN_STEP_MS == 0
+
 data class UserSettings(
     val reminderMinutes: Int = 50,
     val providerId: String = "meituan",
     val launchMode: LaunchMode = LaunchMode.MANUAL,
-    val themeMode: ThemeMode = ThemeMode.SYSTEM
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val scanDelayMs: Int = DEFAULT_SCAN_DELAY_MS
 )
 data class Loaded(val settings: UserSettings = UserSettings(), val invalid: Boolean = false)
 
@@ -33,6 +39,7 @@ fun parseMinutes(value: String): Int? =
 
 class SettingsRepository(private val store: DataStore<Preferences>, private val providers: Set<String>) {
     private val minutes = intPreferencesKey("reminder_minutes")
+    private val scanDelay = intPreferencesKey("scan_delay_ms")
     private val provider = stringPreferencesKey("provider_id")
     private val revision = MutableStateFlow(0)
     private val theme = stringPreferencesKey("theme_mode")
@@ -43,9 +50,11 @@ class SettingsRepository(private val store: DataStore<Preferences>, private val 
             p[minutes] ?: defaults.reminderMinutes,
             p[provider] ?: defaults.providerId,
             LaunchMode.valueOf(p[launchKey] ?: defaults.launchMode.name),
-            ThemeMode.valueOf(p[theme] ?: defaults.themeMode.name)
+            ThemeMode.valueOf(p[theme] ?: defaults.themeMode.name),
+            p[scanDelay] ?: DEFAULT_SCAN_DELAY_MS
         )
-        if (settings.providerId in providers && settings.reminderMinutes in 1..180) Loaded(settings)
+        if (settings.providerId in providers && settings.reminderMinutes in 1..180 &&
+            validScanDelay(settings.scanDelayMs)) Loaded(settings)
         else Loaded(invalid = true)
     } catch (_: IllegalArgumentException) {
         Loaded(invalid = true)
@@ -64,7 +73,9 @@ class SettingsRepository(private val store: DataStore<Preferences>, private val 
 
     suspend fun save(settings: UserSettings) {
         require(settings.reminderMinutes in 1..180 && settings.providerId in providers)
+        require(validScanDelay(settings.scanDelayMs))
         store.edit {
+            it[scanDelay] = settings.scanDelayMs
             it[minutes] = settings.reminderMinutes
             it[provider] = settings.providerId
             it[launchKey] = settings.launchMode.name

@@ -4,10 +4,12 @@ import com.gjw.ridetime.bike.*
 import com.gjw.ridetime.clock.ClockGateway
 import com.gjw.ridetime.platform.Dispatch
 import com.gjw.ridetime.ride.*
-import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.*
 import org.junit.Assert.*
 import org.junit.Test
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class RideTest {
     private val ride = RideCoordinator()
     private var requests = 0
@@ -35,11 +37,17 @@ class RideTest {
             return scanResult
         }
     }
-    private fun start() = ride.start(50, clock, bike) { true }
+    private suspend fun start() = ride.start(50, clock, bike) { true }
 
-    @Test fun scanImmediatelyAfterTimerWithoutWaiting() {
-        onRequest = { assertEquals(0, scans) }
+    @Test fun defaultWaitAndDoubleTap() = runTest {
+        launch { start() }
+        advanceTimeBy(999)
+        assertEquals(1, requests)
+        assertEquals(Stage.TimerRequestSent, ride.state.value.stage)
         start()
+        assertEquals(0, scans)
+        advanceTimeBy(1)
+        runCurrent()
         assertEquals(1, requests)
         assertEquals(1, scans)
         assertEquals(bike.id, ride.state.value.providerId)
@@ -68,16 +76,33 @@ class RideTest {
         assertEquals(0, scans)
     }
 
+    @Test fun customDelayIsMeasuredFromDispatch() = runTest {
+        val before = currentTime
+        ride.start(50, clock, bike, 1700) { true }
+        assertEquals(1700L, currentTime - before)
+        assertEquals(1, scans)
+    }
+
     @Test fun interruptEvenIfAlreadyBack() = runTest {
-        onRequest = {
-            start()
-            ride.interrupt()
-        }
-        start()
+        launch { start() }
+        advanceTimeBy(200)
+        ride.interrupt()
+        advanceUntilIdle()
         assertEquals(1, requests)
         assertEquals(0, scans)
         assertEquals(Stage.RequiresForeground, ride.state.value.stage)
         assertTrue(ride.state.value.sent)
+    }
+
+    @Test fun lateWakeupCannotUndoManualContinuation() = runTest {
+        launch { start() }
+        advanceTimeBy(300)
+        ride.interrupt()
+        ride.scan(bike)
+        advanceUntilIdle()
+        assertEquals(1, requests)
+        assertEquals(1, scans)
+        assertEquals(Stage.Attempted, ride.state.value.stage)
     }
 
     @Test fun noDispatchWhileInBackground() = runTest {
@@ -109,10 +134,35 @@ class RideTest {
         assertEquals(Stage.Home, ride.state.value.stage)
     }
 
+    @Test fun alipayIsOnlyHelloScanner() {
+        assertEquals(listOf("com.eg.android.AlipayGphone"), Platform.HELLO.scannerPackages)
+    }
+
+    @Test fun unsupportedDidiScannerUsesHomeOnce() {
+        val tried = mutableListOf<String>()
+        var homes = 0
+        val result = dispatchScanner(Platform.QINGJU.scannerPackages, {
+            tried += it
+            Dispatch.Missing
+        }) { homes++; Dispatch.Sent }
+        assertEquals(listOf("com.qingqikeji.blackhorse.passenger", "com.sdu.didi.psnger"), tried)
+        assertEquals(Scan.Home, result)
+        assertEquals(1, homes)
+    }
+
+    @Test fun acceptedScannerStopsAtFirstTarget() {
+        var count = 0
+        val result = dispatchScanner(Platform.QINGJU.scannerPackages, { count++; Dispatch.Sent }) {
+            error("already sent")
+        }
+        assertEquals(1, count)
+        assertEquals(Scan.Attempted, result)
+    }
+
     @Test fun fallbackOnlyAfterDefiniteFailure() {
-        assertEquals(Scan.Attempted, dispatchScanner({ Dispatch.Sent }) { error("duplicate") })
-        assertEquals(Scan.Unknown, dispatchScanner({ Dispatch.Unknown }) { error("duplicate") })
-        assertEquals(Scan.Home, dispatchScanner({ Dispatch.Denied }) { Dispatch.Sent })
-        assertEquals(Scan.Failed, dispatchScanner({ Dispatch.Missing }) { Dispatch.Missing })
+        assertEquals(Scan.Attempted, dispatchScanner(Platform.MEITUAN.scannerPackages, { Dispatch.Sent }) { error("duplicate") })
+        assertEquals(Scan.Unknown, dispatchScanner(Platform.MEITUAN.scannerPackages, { Dispatch.Unknown }) { error("duplicate") })
+        assertEquals(Scan.Home, dispatchScanner(Platform.MEITUAN.scannerPackages, { Dispatch.Denied }) { Dispatch.Sent })
+        assertEquals(Scan.Failed, dispatchScanner(Platform.MEITUAN.scannerPackages, { Dispatch.Missing }) { Dispatch.Missing })
     }
 }

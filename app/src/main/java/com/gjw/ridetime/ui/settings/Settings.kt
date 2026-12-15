@@ -1,5 +1,6 @@
 package com.gjw.ridetime.ui.settings
 
+import kotlin.math.roundToInt
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -110,6 +111,37 @@ fun DurationPicker(minutes: Int, close: () -> Unit, save: (Int) -> Unit) {
 }
 
 @Composable
+private fun seconds(ms: Int) = stringResource(R.string.delay_seconds, ms / 1000f)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DelayPicker(initial: Int, close: () -> Unit, save: (Int) -> Unit) {
+    var ms by rememberSaveable { mutableIntStateOf(initial) }
+    val label = stringResource(R.string.scan_delay)
+    AlertDialog(onDismissRequest = close, title = { Text(label) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.delay_hint))
+                Text(seconds(ms), style = MaterialTheme.typography.headlineSmall)
+                val steps = MAX_SCAN_DELAY_MS / SCAN_STEP_MS
+                Slider(
+                    value = ms.toFloat() / SCAN_STEP_MS,
+                    onValueChange = { ms = it.roundToInt() * SCAN_STEP_MS },
+                    valueRange = 1f..steps.toFloat(), steps = steps - 2,
+                    modifier = Modifier.semantics { contentDescription = label }
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (preset in listOf(500, DEFAULT_SCAN_DELAY_MS, 1500, 2000)) {
+                        FilterChip(ms == preset, { ms = preset }, label = { Text(seconds(preset)) })
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton({ save(ms) }) { Text(stringResource(R.string.ok)) } },
+        dismissButton = { TextButton(close) { Text(stringResource(R.string.cancel)) } })
+}
+
+@Composable
 fun Settings(settings: UserSettings, labels: Map<String, Int>, save: (UserSettings) -> Unit, about: () -> Unit) {
     var dialog by rememberSaveable { mutableIntStateOf(0) }
     val close = { dialog = 0 }
@@ -131,6 +163,9 @@ fun Settings(settings: UserSettings, labels: Map<String, Int>, save: (UserSettin
             }
         }
         Group {
+            Item(R.string.scan_delay, R.drawable.ic_delay, seconds(settings.scanDelayMs)) {
+                dialog = R.string.scan_delay
+            }
             Item(R.string.launch, R.drawable.ic_play, stringResource(modes.getValue(settings.launchMode))) {
                 dialog = R.string.launch
             }
@@ -148,6 +183,7 @@ fun Settings(settings: UserSettings, labels: Map<String, Int>, save: (UserSettin
         R.string.platform -> Choices(dialog, labels, settings.providerId, close) { update(settings.copy(providerId = it)) }
         R.string.duration -> DurationPicker(settings.reminderMinutes, close) { update(settings.copy(reminderMinutes = it)) }
         R.string.appearance -> Choices(dialog, themes, settings.themeMode, close) { update(settings.copy(themeMode = it)) }
+        R.string.scan_delay -> DelayPicker(settings.scanDelayMs, close) { update(settings.copy(scanDelayMs = it)) }
         R.string.launch -> Choices(dialog, modes, settings.launchMode, close) {
             if (it == LaunchMode.AUTO) dialog = R.string.auto_warning else update(settings.copy(launchMode = it))
         }

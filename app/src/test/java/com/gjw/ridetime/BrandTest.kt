@@ -9,7 +9,7 @@ class BrandTest {
         val brands = Platform.entries.map { Brand.forProvider(it.id) }
         assertEquals(3, brands.map { it.launcher }.distinct().size)
         assertEquals(3, brands.map { it.accent }.distinct().size)
-        assertEquals("com.sdu.didi.psnger", Platform.QINGJU.alternativeHome)
+        assertEquals("com.sdu.didi.psnger", Platform.QINGJU.homePackages.first())
     }
 
     @Test fun selectedProviderDrivesBothPaletteAndIcon() {

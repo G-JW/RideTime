@@ -53,14 +53,19 @@ fun Home(
                 Text(stringResource(R.string.minutes, minutes),
                     Modifier.fillMaxWidth().clickable(enabled = !state.stage.busy) { editing = true }.heightIn(min = 48.dp),
                     style = MaterialTheme.typography.displaySmall)
-                if (state.stage == Stage.Idle) Text(stringResource(R.string.idle), color = colors.onSurfaceVariant)
+                if (state.stage == Stage.Idle) Text(stringResource(when (label) {
+                    R.string.hello -> R.string.hello_hint
+                    R.string.qingju -> R.string.qingju_hint
+                    else -> R.string.idle
+                }), color = colors.onSurfaceVariant)
                 Button(start, Modifier.heightIn(min = 48.dp), enabled = !state.stage.busy,
                     colors = ButtonDefaults.buttonColors(colors.primaryContainer, colors.onPrimaryContainer)) {
                     Icon(painterResource(R.drawable.ic_play), null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(when (state.stage) {
                         Stage.DispatchingTimer -> R.string.sending
-                        Stage.TimerRequestSent, Stage.OpeningScanner -> R.string.opening
+                        Stage.TimerRequestSent -> R.string.wait_scan
+                        Stage.OpeningScanner -> R.string.opening
                         else -> R.string.start
                     }, provider), style = MaterialTheme.typography.titleMedium)
                 }
@@ -69,7 +74,7 @@ fun Home(
         if (state.stage != Stage.Idle) Group {
             Column(Modifier.padding(20.dp, 14.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Status(state, provider)
+                Status(state, provider, label)
                 if (!state.stage.busy) {
                     OutlinedButton(showClock) { Text(stringResource(R.string.show_clock)) }
                     FilledTonalButton(scan) {
@@ -83,20 +88,21 @@ fun Home(
 }
 
 @Composable
-private fun Status(state: LaunchState, provider: String) {
+private fun Status(state: LaunchState, provider: String, label: Int) {
     if (state.sent) Text(stringResource(R.string.sent))
     val message = when (state.stage) {
         Stage.Idle -> R.string.idle
         Stage.DispatchingTimer -> R.string.sending
-        Stage.TimerRequestSent, Stage.OpeningScanner -> R.string.opening
+        Stage.TimerRequestSent -> return
+        Stage.OpeningScanner -> R.string.opening
         Stage.ProviderUnavailable -> R.string.missing_app
         Stage.ClockUnavailable -> R.string.missing_clock
         Stage.ClockDispatchFailed -> R.string.failed_clock
         Stage.ScannerDispatchFailed -> R.string.failed_scan
         Stage.RequiresForeground -> R.string.foreground
         Stage.UnknownExternalResult -> R.string.unknown
-        Stage.Attempted -> R.string.attempted
-        Stage.Home -> R.string.home_fallback
+        Stage.Attempted -> if (label == R.string.hello) R.string.alipay_attempt else R.string.attempted
+        Stage.Home -> if (label == R.string.qingju) R.string.didi_home else R.string.home_fallback
     }
     if (state.stage == Stage.ClockUnavailable || state.stage == Stage.ClockDispatchFailed) {
         Text(stringResource(message, state.minutes))

@@ -47,6 +47,14 @@ class UiTest {
             assertEquals("hellobike", settings.providerId)
             assertEquals(31, settings.reminderMinutes)
         }
+        click("扫码延迟")
+        click("1.5 秒")
+        ui.onNodeWithText("取消").performClick()
+        ui.runOnIdle { assertEquals(1000, settings.scanDelayMs) }
+        click("扫码延迟")
+        click("2.0 秒")
+        ui.onNodeWithText("确认").performClick()
+        ui.runOnIdle { assertEquals(2000, settings.scanDelayMs) }
         click("启动模式")
         ui.onNodeWithText("打开应用自动开始").performClick()
         ui.runOnIdle { assertEquals(LaunchMode.MANUAL, settings.launchMode) }

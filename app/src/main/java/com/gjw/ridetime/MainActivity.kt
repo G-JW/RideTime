@@ -87,7 +87,10 @@ class MainActivity : ComponentActivity() {
             return
         }
         model.markAttempt(now)
-        model.ride.start(settings.reminderMinutes, clock, providers.getValue(settings.providerId), external::foreground)
+        lifecycleScope.launch {
+            model.ride.start(settings.reminderMinutes, clock, providers.getValue(settings.providerId),
+                settings.scanDelayMs, external::foreground)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

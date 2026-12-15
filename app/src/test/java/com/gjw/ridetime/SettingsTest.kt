@@ -27,7 +27,7 @@ class SettingsTest {
             SettingsRepository(PreferenceDataStoreFactory.create(scope = scope) { file }, providers)
         val job = SupervisorJob()
         val first = open(CoroutineScope(job + Dispatchers.IO))
-        val custom = UserSettings(1, providerId = "hellobike", launchMode = LaunchMode.AUTO, themeMode = ThemeMode.DARK)
+        val custom = UserSettings(1, providerId = "hellobike", launchMode = LaunchMode.AUTO, themeMode = ThemeMode.DARK, scanDelayMs = 1700)
         try {
             assertEquals(Loaded(), first.data.first())
             first.save(custom)
@@ -46,6 +46,19 @@ class SettingsTest {
         override val data = flow<Preferences> { throw IOException() }
         override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences = throw IOException()
     }, providers)
+
+    @Test fun delayMigrationAndBounds() {
+        val key = intPreferencesKey("scan_delay_ms")
+        val old = preferencesOf(stringPreferencesKey("launch_mode") to "AUTO")
+        assertEquals(1000, broken.decode(old).settings.scanDelayMs)
+        assertEquals(LaunchMode.AUTO, broken.decode(old).settings.launchMode)
+        for (ms in listOf(100, 500, 1000, 5000)) {
+            assertEquals(ms, broken.decode(preferencesOf(key to ms)).settings.scanDelayMs)
+        }
+        for (ms in listOf(-1, 0, 150, 5001)) {
+            assertEquals(Loaded(invalid = true), broken.decode(preferencesOf(key to ms)))
+        }
+    }
 
     @Test fun unsafeConfigurationNeverEnablesAuto() {
         for (pair in listOf(stringPreferencesKey("theme_mode") to "INVALID",

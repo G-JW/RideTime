@@ -18,16 +18,19 @@ class IntentTest {
     }
 
     @Test fun newScannersArePackageBound() {
-        val hello = Platform.HELLO.scannerIntent()
-        assertEquals("com.jingyao.easybike", hello.`package`)
-        assertEquals("hellobike://hellobike.com/scan_qr", hello.dataString)
-        val qingju = Platform.QINGJU.scannerIntent()
+        val hello = Platform.HELLO.scannerIntent(Platform.HELLO.scannerPackages.single())
+        assertEquals("com.eg.android.AlipayGphone", hello.`package`)
+        assertEquals("alipays://platformapi/startapp?saId=10000007", hello.dataString)
+        val qingju = Platform.QINGJU.scannerIntent(Platform.QINGJU.scannerPackages.first())
         assertEquals("com.qingqikeji.blackhorse.passenger", qingju.`package`)
         assertEquals("blackhorse://qrscan", qingju.dataString)
+        val didi = Platform.QINGJU.scannerIntent(Platform.QINGJU.scannerPackages.last())
+        assertEquals("com.sdu.didi.psnger", didi.`package`)
+        assertEquals("blackhorse://qrscan", didi.dataString)
     }
 
     @Test fun scanner() {
-        val scanner = Platform.MEITUAN.scannerIntent()
+        val scanner = Platform.MEITUAN.scannerIntent(Platform.MEITUAN.scannerPackages.single())
         assertEquals(Intent.ACTION_VIEW, scanner.action)
         assertEquals("com.sankuai.meituan", scanner.`package`)
         assertEquals("imeituan://www.meituan.com/scanQRCode", scanner.dataString)

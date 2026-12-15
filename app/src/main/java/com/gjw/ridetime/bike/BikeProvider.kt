@@ -16,11 +16,19 @@ interface BikeProvider {
 
 enum class Scan { Attempted, Home, Failed, Background, Unknown }
 
-fun dispatchScanner(scan: () -> Dispatch, home: () -> Dispatch): Scan = when (scan()) {
-    Dispatch.Sent -> Scan.Attempted
-    Dispatch.Background -> Scan.Background
-    Dispatch.Unknown -> Scan.Unknown
-    Dispatch.Missing, Dispatch.Denied -> when (home()) {
+// Continue only after a definite failure. An accepted URI may already have opened a camera.
+fun dispatchScanner(
+    packages: List<String>, send: (String) -> Dispatch, home: () -> Dispatch
+): Scan {
+    for (target in packages) {
+        when (send(target)) {
+            Dispatch.Sent -> return Scan.Attempted
+            Dispatch.Background -> return Scan.Background
+            Dispatch.Unknown -> return Scan.Unknown
+            Dispatch.Missing, Dispatch.Denied -> continue
+        }
+    }
+    return when (home()) {
         Dispatch.Sent -> Scan.Home
         Dispatch.Background -> Scan.Background
         Dispatch.Unknown -> Scan.Unknown
@@ -28,16 +36,25 @@ fun dispatchScanner(scan: () -> Dispatch, home: () -> Dispatch): Scan = when (sc
     }
 }
 
-enum class Platform(
-    val id: String, @StringRes val label: Int, val packageName: String,
-    private val uri: String, val alternativeHome: String? = null
-) {
-    MEITUAN("meituan", R.string.meituan, "com.sankuai.meituan", "imeituan://www.meituan.com/scanQRCode"),
-    HELLO("hellobike", R.string.hello, "com.jingyao.easybike", "hellobike://hellobike.com/scan_qr"),
-    QINGJU("qingju", R.string.qingju, "com.qingqikeji.blackhorse.passenger", "blackhorse://qrscan",
-        "com.sdu.didi.psnger");
+private const val ALIPAY = "com.eg.android.AlipayGphone"
+private const val DIDI = "com.sdu.didi.psnger"
+private const val QINGJU_APP = "com.qingqikeji.blackhorse.passenger"
 
-    fun scannerIntent() = Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(packageName)
+enum class Platform(
+    val id: String, @StringRes val label: Int, val scannerPackages: List<String>,
+    private val uri: String, val homePackages: List<String> = scannerPackages
+) {
+    MEITUAN("meituan", R.string.meituan, listOf("com.sankuai.meituan"),
+        "imeituan://www.meituan.com/scanQRCode"),
+    HELLO("hellobike", R.string.hello, listOf(ALIPAY),
+        "alipays://platformapi/startapp?saId=10000007", listOf(ALIPAY, "com.jingyao.easybike")),
+    QINGJU("qingju", R.string.qingju, listOf(QINGJU_APP, DIDI),
+        "blackhorse://qrscan", listOf(DIDI, QINGJU_APP));
+
+    fun scannerIntent(target: String): Intent {
+        require(target in scannerPackages)
+        return Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(target)
+    }
 }
 
 private class AppProvider(private val external: External, private val platform: Platform) : BikeProvider {
@@ -50,11 +67,14 @@ private class AppProvider(private val external: External, private val platform: 
         null
     }
 
-    private fun homeIntent() = home(platform.packageName) ?: platform.alternativeHome?.let(::home)
+    private fun homeIntent() = platform.homePackages.firstNotNullOfOrNull(::home)
 
-    override fun available() = external.available(platform.scannerIntent()) || homeIntent() != null
+    override fun available() = platform.scannerPackages.any {
+        external.available(platform.scannerIntent(it))
+    } || homeIntent() != null
     override fun open() = dispatchScanner(
-        { external.send(platform.scannerIntent()) },
+        platform.scannerPackages,
+        { external.send(platform.scannerIntent(it)) },
         { homeIntent()?.let(external::send) ?: Dispatch.Missing }
     )
 }

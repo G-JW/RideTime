@@ -4,6 +4,9 @@ import com.gjw.ridetime.bike.BikeProvider
 import com.gjw.ridetime.bike.Scan
 import com.gjw.ridetime.clock.ClockGateway
 import com.gjw.ridetime.platform.Dispatch
+import com.gjw.ridetime.data.DEFAULT_SCAN_DELAY_MS
+import com.gjw.ridetime.data.validScanDelay
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -32,8 +35,11 @@ class RideCoordinator(initial: LaunchState = LaunchState()) {
         current.value = current.value.copy(stage = stage)
     }
 
-    fun start(minutes: Int, clock: ClockGateway, bike: BikeProvider, foreground: () -> Boolean) {
-        if (current.value.stage.busy || minutes !in 1..180) return
+    suspend fun start(
+        minutes: Int, clock: ClockGateway, bike: BikeProvider,
+        scanDelayMs: Int = DEFAULT_SCAN_DELAY_MS, foreground: () -> Boolean
+    ) {
+        if (current.value.stage.busy || minutes !in 1..180 || !validScanDelay(scanDelayMs)) return
         val token = ++generation
         current.value = LaunchState(Stage.DispatchingTimer, minutes = minutes, providerId = bike.id)
         if (!foreground()) return update(Stage.RequiresForeground)
@@ -45,7 +51,11 @@ class RideCoordinator(initial: LaunchState = LaunchState()) {
             Dispatch.Missing, Dispatch.Denied -> return update(Stage.ClockDispatchFailed)
             Dispatch.Sent -> current.value = LaunchState(Stage.TimerRequestSent, true, minutes, bike.id)
         }
-        if (token != generation || !foreground()) return update(Stage.RequiresForeground)
+        if (token != generation) return update(Stage.RequiresForeground)
+        // A pause consumes this handoff, even if the Activity has resumed by the deadline.
+        delay(scanDelayMs.toLong())
+        if (token != generation) return
+        if (!foreground()) return update(Stage.RequiresForeground)
         scan(bike)
     }
 
