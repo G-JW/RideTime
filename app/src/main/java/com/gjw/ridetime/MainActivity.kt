@@ -25,6 +25,10 @@ import com.gjw.ridetime.ui.about.About
 import com.gjw.ridetime.ui.home.Home
 import com.gjw.ridetime.ui.settings.*
 import com.gjw.ridetime.ui.theme.RideTheme
+import android.os.SystemClock
+import com.gjw.ridetime.ride.Stage
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -36,7 +40,33 @@ class MainActivity : ComponentActivity() {
     }
     private val clock by lazy { SystemClockGateway(external, getString(R.string.reminder)) }
 
+    private var pending: Job? = null
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        route(intent)
+    }
+
+    private fun route(request: Intent) {
+        val id = request.getStringExtra(LauncherActivity.REQUEST) ?: return
+        if (!model.guard.consume(id)) return
+        pending?.cancel()
+        model.ride.interrupt()
+        model.prompt.value = 0
+        model.go(if (request.action == LauncherActivity.SETTINGS) Page.Settings else Page.Home)
+        if (request.action != LauncherActivity.DESKTOP || model.saving.value) return
+        pending = lifecycleScope.launch {
+            val data = model.loaded.filterNotNull().first()
+            if (!data.invalid && data.settings.launchMode == LaunchMode.AUTO) {
+                lifecycle.withResumed {
+                    if (model.page.value == Page.Home) start(data.settings)
+                }
+            }
+        }
+    }
+
     override fun onPause() {
+        pending?.cancel()
         model.ride.interrupt()
         super.onPause()
     }
@@ -45,7 +75,16 @@ class MainActivity : ComponentActivity() {
         if (result != Dispatch.Sent) Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 
-    private fun start(settings: UserSettings) {
+    private fun start(settings: UserSettings, confirmed: Boolean = false) {
+        val state = model.ride.state.value
+        if (state.stage.busy || !external.foreground() || model.saving.value) return
+        val now = SystemClock.elapsedRealtime()
+        if (!confirmed && (model.guard.recent(now) || state.stage == Stage.UnknownExternalResult ||
+                state.stage == Stage.ClockDispatchFailed)) {
+            model.prompt.value = R.string.repeat
+            return
+        }
+        model.markAttempt(now)
         lifecycleScope.launch {
             model.ride.start(settings.reminderMinutes, clock, providers.getValue(settings.providerId), external::foreground)
         }
@@ -53,6 +92,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) route(intent)
         enableEdgeToEdge()
         setContent {
             val loaded by model.loaded.collectAsStateWithLifecycle()
@@ -68,6 +108,7 @@ class MainActivity : ComponentActivity() {
         val state by model.ride.state.collectAsStateWithLifecycle()
         val failed by model.writeError.collectAsStateWithLifecycle()
         val saving by model.saving.collectAsStateWithLifecycle()
+        val prompt by model.prompt.collectAsStateWithLifecycle()
         val dark = when (settings.themeMode) {
             ThemeMode.SYSTEM -> isSystemInDarkTheme()
             ThemeMode.LIGHT -> false
@@ -80,6 +121,13 @@ class MainActivity : ComponentActivity() {
         val back = { model.go(if (page == Page.About) Page.Settings else Page.Home) }
         BackHandler(page != Page.Home, back)
         RideTheme(dark) {
+            if (prompt != 0 && page == Page.Home) {
+                Confirm(prompt, { model.prompt.value = 0 }) {
+                    model.prompt.value = 0
+                    if (prompt == R.string.repeat) start(settings, confirmed = true)
+                    else model.ride.scan(providers.getValue(settings.providerId))
+                }
+            }
             Scaffold(topBar = {
                 TopAppBar(title = { Text(stringResource(when (page) {
                     Page.Home -> R.string.app_name
@@ -103,7 +151,10 @@ class MainActivity : ComponentActivity() {
                         when (page) {
                             Page.Home -> Home(settings.reminderMinutes, bike.label, state,
                                 { start(settings) }, { notifyFailure(clock.show(), R.string.manual_clock) },
-                                { model.ride.scan(bike) })
+                                {
+                                    if (state.sent) model.ride.scan(bike)
+                                    else model.prompt.value = R.string.without
+                                })
                             Page.Settings -> Settings(settings, providers.mapValues { it.value.label }, model::save) {
                                 model.go(Page.About)
                             }

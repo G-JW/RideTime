@@ -2,7 +2,7 @@ package com.gjw.ridetime
 
 import androidx.lifecycle.*
 import com.gjw.ridetime.data.*
-import com.gjw.ridetime.ride.RideCoordinator
+import com.gjw.ridetime.ride.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -12,7 +12,16 @@ enum class Page { Home, Settings, About }
 class RideViewModel(private val repository: SettingsRepository, private val handle: SavedStateHandle) : ViewModel() {
     val page = handle.getStateFlow("page", Page.Home)
     fun go(next: Page) { handle["page"] = next }
-    val ride = RideCoordinator()
+    val guard = LaunchGuard(handle)
+    val ride = RideCoordinator(
+        if (handle.get<Boolean>("attempted") == true) LaunchState(Stage.UnknownExternalResult) else LaunchState()
+    )
+    fun markAttempt(now: Long) {
+        guard.started(now)
+        handle["attempted"] = true
+    }
+
+    val prompt = MutableStateFlow(0)
     val loaded = repository.data.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val writeError = MutableStateFlow(false)
     val saving = MutableStateFlow(false)

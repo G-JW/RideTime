@@ -535,9 +535,9 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 
 ### P3：启动模式与生命周期（`feat: add safe automatic launch and shortcuts`）
 
-- [ ] 完成桌面入口分发、自动模式确认、静态快捷菜单、设置与首页安全入口。
-- [ ] 实现一次性事件消费、防连点、重组/旋转/返回/重建保护、合法前台检查。
-- [ ] 完善失败路径、扫码独立重试、无提醒继续的显式确认。
+- [x] 完成桌面入口分发、自动模式确认、静态快捷菜单、设置与首页安全入口。
+- [x] 实现一次性事件消费、防连点、重组/旋转/返回/重建保护、合法前台检查。
+- [x] 完善失败路径、扫码独立重试、无提醒继续的显式确认。
 - [ ] 完成相关 JVM / UI 测试及目标真机生命周期验收。
 
 ### P4：CI/CD、签名与发布准备（`ci: configure signed APK release pipeline`）
@@ -590,7 +590,7 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 | P0 | DONE | 初始化本地 main，Wrapper 发行包 SHA-256 通过，help、assembleDebug、lintDebug 成功。ADB 无设备，安装和真机测试 BLOCKED，需连接并授权 USB 调试。 |
 | P1 | 本地通过 / BLOCKED | 5 项 JVM 测试、Debug、Lint、androidTest APK 编译通过。仅启用包名限定的 scanQRCode 候选和首页降级，1000ms 前台间隔、真实页面、锁屏及 1 分钟计时待真机。 |
 | P2 | 本地通过 / BLOCKED | 累计 9 项 JVM 通过，含临时 DataStore 文件关闭重开、重置、读写异常和非法配置。Debug、Lint、UI 测试 APK 编译通过。金黄/墨色 10.14:1，浅底/深金 6.73:1。应用重启、UI 实跑、TalkBack 与大字体待设备。 |
-| P3 | TODO | — |
+| P3 | 本地通过 / BLOCKED | 累计 11 项 JVM、Debug、Lint 通过，含事件重投与 10 秒窗口。Compose 导航重建测试编译通过。桌面复用、快捷菜单、最近任务与进程重建待 T06–T08。 |
 | P4 | TODO | — |
 | P5 | TODO | — |
 
