@@ -3,6 +3,7 @@ package com.gjw.ridetime
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.*
 import androidx.activity.compose.BackHandler
@@ -25,7 +26,6 @@ import com.gjw.ridetime.ui.about.About
 import com.gjw.ridetime.ui.home.Home
 import com.gjw.ridetime.ui.settings.*
 import com.gjw.ridetime.ui.theme.RideTheme
-import android.os.SystemClock
 import com.gjw.ridetime.ride.Stage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
@@ -35,7 +35,7 @@ class MainActivity : ComponentActivity() {
     private val external = External(this)
     private val providers = ProviderRegistry(external).providers
     private val model by viewModels<RideViewModel> {
-        val repository = SettingsRepository(applicationContext.settingsStore, providers.keys)
+        val repository = SettingsRepository(applicationContext.settingsStore, providers.keys.toSet())
         viewModelFactory { initializer { RideViewModel(repository, createSavedStateHandle()) } }
     }
     private val clock by lazy { SystemClockGateway(external, getString(R.string.reminder)) }
@@ -92,7 +92,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) route(intent)
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+            route(intent)
+        }
         enableEdgeToEdge()
         setContent {
             val loaded by model.loaded.collectAsStateWithLifecycle()

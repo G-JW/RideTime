@@ -71,6 +71,26 @@ class RideTest {
         assertTrue(ride.state.value.sent)
     }
 
+    @Test fun noDispatchWhileInBackground() = runTest {
+        ride.start(1, clock, bike) { false }
+        assertEquals(0, requests)
+        var visible = true
+        val job = launch { ride.start(1, clock, bike) { visible } }
+        yield()
+        visible = false
+        job.join()
+        assertEquals(1, requests)
+        assertEquals(0, scans)
+        assertEquals(Stage.RequiresForeground, ride.state.value.stage)
+    }
+
+    @Test fun manualScanWithoutReminderNeverRequestsTimer() {
+        ride.scan(bike)
+        assertEquals(0, requests)
+        assertEquals(1, scans)
+        assertFalse(ride.state.value.sent)
+    }
+
     @Test fun retryScanOnly() = runTest {
         scanResult = Scan.Failed
         start()

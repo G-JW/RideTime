@@ -19,6 +19,7 @@ fun About(open: (String) -> Unit) {
         TextButton({ open("https://github.com/Simiely/meituan-bike-reminder") }) {
             Text(stringResource(R.string.reference))
         }
+        Text(stringResource(R.string.protobuf))
         TextButton({ open("https://www.apache.org/licenses/LICENSE-2.0") }) {
             Text(stringResource(R.string.license))
         }

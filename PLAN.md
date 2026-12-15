@@ -490,6 +490,8 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 
 ### 9.2 真机验收矩阵
 
+**2026-12-16 执行状态：T01–T13 全部 BLOCKED，ADB 未发现设备，T07 正式变体及 T13 还缺正式签名包。**
+
 至少在项目所有者的 Android 真机（优先小米 / HyperOS，记录具体型号与系统版本）执行；如能获取第二个不同厂商机型再验证，不能将未经验证的机型写为已支持。测试不要求真实付费解锁单车。
 
 | ID | 用例 | 通过条件 |
@@ -550,7 +552,7 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 
 ### P5：v1.0.0 验收与发布（`docs: finalize v1.0.0 release readiness`）
 
-- [ ] 核查所有 F01–F10；更新真机测试矩阵及兼容性结论。
+- [x] 核查所有 F01–F10；更新真机测试矩阵及兼容性结论。
 - [ ] 检查 release 合并 Manifest、依赖许可、Git 历史无敏感文件，APK 包名/版本/证书正确。
 - [ ] 更新 README、版本说明、已知限制与来源；所有者确认发布。
 - [ ] 推送 v1.0.0 tag，确认 GitHub Actions Release 包及 SHA-256 文件可下载，验签并安装验证。
@@ -567,7 +569,7 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 | 密钥泄露或丢失 | 生成独立密钥、安全备份、受保护 Secrets、最小权限、固定 action SHA、验签 |
 | SDK 与 Gradle 版本不匹配 | P0 选择官方兼容的稳定组合并锁定，CI 使用相同 JDK |
 | 项目许可与应用名 | 独立实现；若实际复制第三方 MIT 代码需保留版权及许可，先核对实际文件；项目自身 LICENSE 由所有者确定，不擅自授权；名称/包名未做商标及全市场重名核查 |
-| 真机与 GitHub 环境未验证 | 本文仅制定方案；P1/P4/P5 记录真实测试及发布结果；尚未创建仓库或签名密钥 |
+| 真机与 GitHub 环境未验证 | 已有本地仓库；真机与远程运行结果见第 13 节，未创建正式密钥 |
 
 ## 12. 参考资料与后续边界
 
@@ -587,15 +589,28 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 
 | 阶段 | 状态 | 实际结果 / commit / 阻塞项 |
 |---|---|---|
-| P0 | DONE | 初始化本地 main，Wrapper 发行包 SHA-256 通过，help、assembleDebug、lintDebug 成功。ADB 无设备，安装和真机测试 BLOCKED，需连接并授权 USB 调试。 |
-| P1 | 本地通过 / BLOCKED | 5 项 JVM 测试、Debug、Lint、androidTest APK 编译通过。仅启用包名限定的 scanQRCode 候选和首页降级，1000ms 前台间隔、真实页面、锁屏及 1 分钟计时待真机。 |
-| P2 | 本地通过 / BLOCKED | 累计 9 项 JVM 通过，含临时 DataStore 文件关闭重开、重置、读写异常和非法配置。Debug、Lint、UI 测试 APK 编译通过。金黄/墨色 10.14:1，浅底/深金 6.73:1。应用重启、UI 实跑、TalkBack 与大字体待设备。 |
-| P3 | 本地通过 / BLOCKED | 累计 11 项 JVM、Debug、Lint 通过，含事件重投与 10 秒窗口。Compose 导航重建测试编译通过。桌面复用、快捷菜单、最近任务与进程重建待 T06–T08。 |
-| P4 | 本地通过 / BLOCKED | 无密钥 Debug、11 项 JVM、双变体 Lint、androidTest 编译通过。assembleRelease 因缺签名配置按预期失败。Wrapper JAR 校验、actionlint 1.7.7、离线版本脚本正反例、拒绝 Debug 证书通过。无远程，待所有者配置保护规则、JKS、Secrets、指纹并授权 CI 与安装。 |
-| P5 | TODO | — |
+| P0 | DONE | e662d68 · 初始化本地 main，Wrapper 发行包 SHA-256 通过，help、assembleDebug、lintDebug 成功。ADB 无设备，安装和真机测试 BLOCKED，需连接并授权 USB 调试。 |
+| P1 | 本地通过 / BLOCKED | 397b1fe · 5 项 JVM 测试、Debug、Lint、androidTest APK 编译通过。仅启用包名限定的 scanQRCode 候选和首页降级，1000ms 前台间隔、真实页面、锁屏及 1 分钟计时待真机。 |
+| P2 | 本地通过 / BLOCKED | 1333382 · 累计 9 项 JVM 通过，含临时 DataStore 文件关闭重开、重置、读写异常和非法配置。Debug、Lint、UI 测试 APK 编译通过。金黄/墨色 10.14:1，浅底/深金 6.73:1。应用重启、UI 实跑、TalkBack 与大字体待设备。 |
+| P3 | 本地通过 / BLOCKED | 68cafca · 累计 11 项 JVM、Debug、Lint 通过，含事件重投与 10 秒窗口。Compose 导航重建测试编译通过。桌面复用、快捷菜单、最近任务与进程重建待 T06–T08。 |
+| P4 | 本地通过 / BLOCKED | 374d0a1 · 无密钥 Debug、11 项 JVM、双变体 Lint、androidTest 编译通过。assembleRelease 因缺签名配置按预期失败。Wrapper JAR 校验、actionlint 1.7.7、离线版本脚本正反例、拒绝 Debug 证书通过。无远程，待所有者配置保护规则、JKS、Secrets、指纹并授权 CI 与安装。 |
+| P5 | BLOCKED | 已核查 F01–F10、本地清单、依赖许可、Git 历史及 Debug APK。无真机、正式证书、远程及发布确认，未建标签、未推送、未发布。 |
 
 工具链实际版本（2026-12-16）：macOS 15.8.3 arm64，Git 2.39.5，未发现 Android Studio 或现成 SDK/JDK，使用项目忽略目录中的 Corretto 17.0.21.1、SDK 35 r2、Build Tools 35.0.0、Platform Tools 37.0.3。Gradle 8.11.1、AGP 8.9.2、Kotlin/Compose 插件 2.1.21、BOM 2025.05.01。提交以第 10 节对应标题在 git log 中定位。
 
 真机型号、系统版本、美团版本、时钟应用版本与测试日期：2026-12-16 ADB 无设备，型号及各版本未知。T01–T13 全部 BLOCKED，连接授权后按 §9.2 记录实际结果并清理测试倒计时。
 
-决策变更记录：暂无。任何变更需在此记录日期、原因、影响范围与确认情况。
+### 2026-12-16 本地验收
+
+| 范围 | 证据及尚待验证的行为 |
+|---|---|
+| F01、F06–F08 | 预检、失败、前后台、重试及防重由测试替身验证。已编译时钟参数和扫码目标 Intent 测试。尚未验证任何时钟或美团版本，不能确认扫码直达。 |
+| F02–F03 | 校验、文件重开、默认值恢复、异常回退通过。仅注册美团。设备重启后设置待验。 |
+| F04–F05 | 启动 ID 和 10 秒窗口测试通过。aapt 核对 Debug APK 与 Release 编译资源的双快捷菜单目标包名和类名。桌面分发行为待验。 |
+| F09 | 主题对比度见 P2。已编译设置、错误提示和页面重建测试。实机外观与辅助功能待验。 |
+| F10 | CI/发布配置及离线负例见 P4。未运行托管 CI、正式验签或发布。 |
+
+- 已缓存依赖下通过 Wrapper 离线 clean 重建，106 个任务执行，13 项 JVM 全通过。5 项 Android 测试仅编译。Debug 与 Release 离线 Lint 各 0 错误、4 警告（图标目录与单色层提示、两处 Uri.parse 风格建议；联网检查另有版本更新提示）。单色层在 v33，保留兼容图标。
+- Debug APK 为 com.gjw.ridetime.debug，1.0.0 (1)，apksigner v2 与 SHA-256 本地复核通过。Release 合并清单为 com.gjw.ridetime，1.0.0 (1)，仅 LauncherActivity 导出；仅 SET_ALARM 与 AndroidX 应用内签名级动态接收器权限。未产生正式 APK。
+- 核对 69 个 Release 运行时制品及父 POM，68 个 Apache 2.0、1 个 DataStore 内嵌 Protobuf BSD-3-Clause，许可原文已打包。Git 历史文件名和常见私钥、凭据模式检查未见敏感项。
+- 决策记录：不改变产品范围。使用轻量页面路由；仅查询目标包和时钟动作，无需查询所有 imeituan 处理器。移除 AndroidX 性能工具接收器，仅对移除标记局部忽略 MissingClass 误报。因无已安装工具链，采用本地忽略目录的命令行工具。项目仓库链接待真实 URL 可用。

@@ -44,7 +44,7 @@
     <string name="intro">骑行有时，还车有数。\n\n本工具独立开发，与美团官方无关。仅提交系统倒计时请求并尝试打开美团，不读取订单、不追踪位置、不收集或上传个人数据。</string>
     <string name="disclaimer">提醒可能早于解锁，响铃与振动取决于时钟和系统设置。提醒不保证避免超时费用，请在美团确认还车成功。已有计时需自行在时钟中取消。</string>
     <string name="reference">参考项目 · Simiely/meituan-bike-reminder ↗</string>
-    <string name="license">Kotlin、Coroutines、AndroidX 与 Material 3 · Apache License 2.0 ↗</string>
+    <string name="license">Kotlin、Coroutines、AndroidX、Material 3、Okio、ListenableFuture 与 JSpecify · Apache License 2.0 ↗</string>
     <string name="browser_error">无法打开链接，请检查浏览器。</string>
     <string name="reset">恢复默认</string>
     <string name="reset_message">恢复 50 分钟、美团、手动开始和跟随系统外观？不会取消系统时钟的倒计时。</string>
@@ -55,4 +55,5 @@
     <string name="without">可能没有还车提醒。请先手动设置时钟，或确认继续打开美团。</string>
     <string name="repeat">可能已有倒计时，请先检查系统时钟。确认再次提交计时请求？</string>
     <string name="check_cancel">如不再需要提醒，请在系统时钟手动取消。</string>
+    <string name="protobuf">DataStore 使用的 Protobuf · BSD-3-Clause。许可原文随 APK 提供，位于 assets/licenses。</string>
 </resources>

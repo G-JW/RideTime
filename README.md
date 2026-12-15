@@ -14,6 +14,13 @@ adb devices
 ./gradlew :app:installDebug :app:connectedDebugAndroidTest
 ```
 
+本次初始化使用了未入库的本地工具。该目录仍在时，可在工程根目录执行以下命令，再运行上述检查。
+
+```sh
+export JAVA_HOME="$PWD/.tools/jdk/Contents/Home" ANDROID_HOME="$PWD/.tools/sdk" GRADLE_USER_HOME="$PWD/.tools/cache"
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
+```
+
 调试包位于 `app/build/outputs/apk/debug/app-debug.apk`，包名后缀为 .debug，可与正式版共存。
 
 ## 使用
@@ -37,3 +44,9 @@ shasum -a 256 -c RideTime-v1.0.0.apk.sha256
 "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs RideTime-v1.0.0.apk
 adb install -r RideTime-v1.0.0.apk
 ```
+
+## v1.0.0（开发中，尚未发布）
+
+首版仅提供美团单车入口、系统倒计时、手动或自动启动、桌面快捷菜单和浅深外观。参考 [Simiely 的开发文档](https://github.com/Simiely/meituan-bike-reminder/blob/main/DEVELOPMENT.md) 独立实现。仅尝试限定美团包名的 scanQRCode 候选，明确派发失败后才尝试首页。若路径被美团忽略，请手动扫一扫。该 URI 和 1 秒切换间隔尚未实机验证，暂无已确认兼容机型。
+
+Kotlin、Coroutines、AndroidX、Material 3、Okio、ListenableFuture 和 JSpecify 采用 [Apache 2.0](app/src/main/assets/licenses/Apache-2.0.txt)。DataStore 打包的 Protobuf 适用 [BSD-3-Clause](app/src/main/assets/licenses/protobuf.txt)。第三方许可不代表本项目已授权。

@@ -4,11 +4,19 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
-import kotlinx.coroutines.flow.catch
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
-val Context.settingsStore by preferencesDataStore("settings")
+private val launchKey = stringPreferencesKey("launch_mode")
+val Context.settingsStore by preferencesDataStore(
+    name = "settings",
+    // Keep the manual fallback warning until the user saves valid settings.
+    corruptionHandler = ReplaceFileCorruptionHandler { preferencesOf(launchKey to "INVALID") }
+)
 
 enum class LaunchMode { MANUAL, AUTO }
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -26,7 +34,7 @@ fun parseMinutes(value: String): Int? =
 class SettingsRepository(private val store: DataStore<Preferences>, private val providers: Set<String>) {
     private val minutes = intPreferencesKey("reminder_minutes")
     private val provider = stringPreferencesKey("provider_id")
-    private val launch = stringPreferencesKey("launch_mode")
+    private val revision = MutableStateFlow(0)
     private val theme = stringPreferencesKey("theme_mode")
 
     fun decode(p: Preferences): Loaded = try {
@@ -34,7 +42,7 @@ class SettingsRepository(private val store: DataStore<Preferences>, private val 
         val settings = UserSettings(
             p[minutes] ?: defaults.reminderMinutes,
             p[provider] ?: defaults.providerId,
-            LaunchMode.valueOf(p[launch] ?: defaults.launchMode.name),
+            LaunchMode.valueOf(p[launchKey] ?: defaults.launchMode.name),
             ThemeMode.valueOf(p[theme] ?: defaults.themeMode.name)
         )
         if (settings.providerId in providers && settings.reminderMinutes in 1..180) Loaded(settings)
@@ -45,9 +53,13 @@ class SettingsRepository(private val store: DataStore<Preferences>, private val 
         Loaded(invalid = true)
     }
 
-    val data = store.data.map(::decode).catch {
-        if (it !is IOException && it !is androidx.datastore.core.CorruptionException) throw it
+    val data = store.data.map(::decode).retryWhen { cause, _ ->
+        if (cause !is IOException) return@retryWhen false
+        val failedAt = revision.value
         emit(Loaded(invalid = true))
+        // Resume collection after a successful repair, without polling disk.
+        revision.first { it != failedAt }
+        true
     }
 
     suspend fun save(settings: UserSettings) {
@@ -55,8 +67,9 @@ class SettingsRepository(private val store: DataStore<Preferences>, private val 
         store.edit {
             it[minutes] = settings.reminderMinutes
             it[provider] = settings.providerId
-            it[launch] = settings.launchMode.name
+            it[launchKey] = settings.launchMode.name
             it[theme] = settings.themeMode.name
         }
+        revision.value++
     }
 }
