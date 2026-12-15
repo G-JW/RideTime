@@ -521,9 +521,9 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 
 ### P1：优先验证核心系统能力（`feat: validate clock and Meituan launch`）
 
-- [ ] 实现系统时钟 Intent factory / gateway 与最小权限。
-- [ ] 实现 BikeProvider / MeituanProvider / Registry 及候选入口集中管理。
-- [ ] 实现临时或正式手动入口，从合法前台按时钟→美团顺序执行，正确处理失败和后台限制。
+- [x] 实现系统时钟 Intent factory / gateway 与最小权限。
+- [x] 实现 BikeProvider / MeituanProvider / Registry 及候选入口集中管理。
+- [x] 实现临时或正式手动入口，从合法前台按时钟→美团顺序执行，正确处理失败和后台限制。
 - [ ] 编写单元测试；目标机测试 1 分钟倒计时、扫码页面、时钟前台行为、返回与锁屏。记录证据与可用 URI，不将对标结果当作本机结果。
 
 ### P2：设置与完整 UI（`feat: add Compose UI and persisted settings`）
@@ -588,7 +588,7 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 | 阶段 | 状态 | 实际结果 / commit / 阻塞项 |
 |---|---|---|
 | P0 | DONE | 初始化本地 main，Wrapper 发行包 SHA-256 通过，help、assembleDebug、lintDebug 成功。ADB 无设备，安装和真机测试 BLOCKED，需连接并授权 USB 调试。 |
-| P1 | TODO | — |
+| P1 | 本地通过 / BLOCKED | 5 项 JVM 测试、Debug、Lint、androidTest APK 编译通过。仅启用包名限定的 scanQRCode 候选和首页降级，1000ms 前台间隔、真实页面、锁屏及 1 分钟计时待真机。 |
 | P2 | TODO | — |
 | P3 | TODO | — |
 | P4 | TODO | — |
@@ -596,6 +596,6 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 
 工具链实际版本（2026-12-16）：macOS 15.8.3 arm64，Git 2.39.5，未发现 Android Studio 或现成 SDK/JDK，使用项目忽略目录中的 Corretto 17.0.21.1、SDK 35 r2、Build Tools 35.0.0、Platform Tools 37.0.3。Gradle 8.11.1、AGP 8.9.2、Kotlin/Compose 插件 2.1.21、BOM 2025.05.01。提交以第 10 节对应标题在 git log 中定位。
 
-真机型号、系统版本、美团版本、时钟应用版本与测试日期：待 P1 填写。
+真机型号、系统版本、美团版本、时钟应用版本与测试日期：2026-12-16 ADB 无设备，型号及各版本未知。T01–T13 全部 BLOCKED，连接授权后按 §9.2 记录实际结果并清理测试倒计时。
 
 决策变更记录：暂无。任何变更需在此记录日期、原因、影响范围与确认情况。
