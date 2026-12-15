@@ -23,7 +23,7 @@ class UiTest {
         ui.setContent {
             RideTheme(settings.themeMode == ThemeMode.DARK) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Settings(settings, mapOf("meituan" to R.string.meituan), { settings = it }) {}
+                    Settings(settings, mapOf("meituan" to R.string.meituan), { settings = it }, {}) {}
                 }
             }
         }
@@ -45,7 +45,7 @@ class UiTest {
 
     @Test fun missingClock() {
         ui.setContent {
-            Home(50, R.string.meituan, LaunchState(Stage.ClockUnavailable), {}, {}, {})
+            Home(50, R.string.meituan, LaunchState(Stage.ClockUnavailable), {}, {}, {}, LaunchMode.MANUAL, {})
         }
         ui.onNodeWithText("系统时钟无法自动设置", substring = true).assertExists()
         ui.onNodeWithText("继续打开美团").assertExists()

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,6 +41,11 @@ class MainActivity : ComponentActivity() {
     }
     private val clock by lazy { SystemClockGateway(external, getString(R.string.reminder)) }
 
+    private val shortcuts by lazy { DesktopShortcuts(this) }
+    private fun pinSettings() {
+        if (!shortcuts.pinSettings()) Toast.makeText(this, R.string.pin_unavailable, Toast.LENGTH_LONG).show()
+    }
+
     private var pending: Job? = null
 
     override fun onNewIntent(intent: Intent) {
@@ -48,13 +54,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun route(request: Intent) {
-        val id = request.getStringExtra(LauncherActivity.REQUEST) ?: return
+        val id = request.getStringExtra(EntryActivity.REQUEST) ?: return
         if (!model.guard.consume(id)) return
         pending?.cancel()
         model.ride.interrupt()
         model.prompt.value = 0
-        model.go(if (request.action == LauncherActivity.SETTINGS) Page.Settings else Page.Home)
-        if (request.action != LauncherActivity.DESKTOP || model.saving.value) return
+        model.go(if (request.action == EntryActivity.SETTINGS) Page.Settings else Page.Home)
+        if (request.action != EntryActivity.DESKTOP || model.saving.value) return
         pending = lifecycleScope.launch {
             val data = model.loaded.filterNotNull().first()
             if (!data.invalid && data.settings.launchMode == LaunchMode.AUTO) {
@@ -122,7 +128,16 @@ class MainActivity : ComponentActivity() {
         }
         val back = { model.go(if (page == Page.About) Page.Settings else Page.Home) }
         BackHandler(page != Page.Home, back)
-        RideTheme(dark) {
+        val brand = Brand.forProvider(settings.providerId)
+        LaunchedEffect(brand) {
+            try {
+                brand.syncIcon(this@MainActivity)
+            } catch (_: RuntimeException) {
+                Toast.makeText(this@MainActivity, R.string.icon_failed, Toast.LENGTH_LONG).show()
+            }
+            shortcuts.ensureSettings()
+        }
+        RideTheme(dark, brand) {
             if (prompt != 0 && page == Page.Home) {
                 Confirm(prompt, { model.prompt.value = 0 }) {
                     model.prompt.value = 0
@@ -136,10 +151,12 @@ class MainActivity : ComponentActivity() {
                     Page.Settings -> R.string.settings
                     Page.About -> R.string.about
                 })) }, navigationIcon = {
-                    if (page != Page.Home) TextButton(back) { Text(stringResource(R.string.back)) }
+                    if (page != Page.Home) IconButton(back) {
+                        Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
+                    }
                 }, actions = {
-                    if (page == Page.Home) TextButton({ model.go(Page.Settings) }, enabled = !state.stage.busy) {
-                        Text(stringResource(R.string.settings))
+                    if (page == Page.Home) IconButton({ model.go(Page.Settings) }, enabled = !state.stage.busy) {
+                        Icon(painterResource(R.drawable.ic_gear), stringResource(R.string.settings))
                     }
                 })
             }) { padding ->
@@ -156,8 +173,8 @@ class MainActivity : ComponentActivity() {
                                 {
                                     if (state.sent) model.ride.scan(bike)
                                     else model.prompt.value = R.string.without
-                                })
-                            Page.Settings -> Settings(settings, providers.mapValues { it.value.label }, model::save) {
+                                }, settings.launchMode, { model.go(Page.Settings) })
+                            Page.Settings -> Settings(settings, providers.mapValues { it.value.label }, model::save, ::pinSettings) {
                                 model.go(Page.About)
                             }
                             Page.About -> About { url ->

@@ -23,7 +23,11 @@
     <string name="settings">应用设置</string>
     <string name="open_home">打开首页</string>
     <string name="back">返回</string>
-    <string name="ride">骑行</string>
+    <string name="pin">添加设置到桌面</string>
+    <string name="pin_hint">直接进入设置，不触发计时</string>
+    <string name="pin_unavailable">桌面未接受添加请求，请从首页右上角进入设置。</string>
+    <string name="icon_failed">桌面图标更新失败，请重新打开应用。</string>
+    <string name="repository">项目仓库 · G-JW/RideTime ↗</string>
     <string name="platform">平台</string>
     <string name="duration">提醒时间</string>
     <string name="range">分钟（1–180）</string>
@@ -31,14 +35,14 @@
     <string name="launch">启动模式</string>
     <string name="manual">手动开始</string>
     <string name="auto">打开应用自动开始</string>
-    <string name="auto_warning">以后点击桌面图标将尝试启动计时并打开美团。长按桌面图标，选择应用设置可修改。</string>
+    <string name="auto_warning">以后点击桌面图标将尝试启动计时并打开美团。长按桌面图标，选择应用设置可修改。若桌面不显示菜单，可在这里先添加设置到桌面。</string>
     <string name="appearance">外观</string>
     <string name="system">跟随系统</string>
     <string name="light">浅色</string>
     <string name="dark">深色</string>
-    <string name="other">其他</string>
+
     <string name="help">使用说明</string>
-    <string name="guide">开始骑行后请确认系统时钟已计时，并在美团扫码。若时钟停留在前台，确认后返回此处继续。\n\n建议先设置 1 分钟，检查时钟通知、静音和勿扰设置，锁屏等待提醒，测试后清理倒计时。\n\n如桌面不支持长按快捷菜单，请从最近任务返回首页进入设置。</string>
+    <string name="guide">开始骑行后请确认系统时钟已计时，并在美团扫码。若时钟停留在前台，确认后返回此处继续。\n\n建议先设置 1 分钟，检查时钟通知、静音和勿扰设置，锁屏等待提醒，测试后清理倒计时。\n\n如桌面不支持长按快捷菜单，请从最近任务返回首页，点右上角齿轮，再选“添加设置到桌面”。</string>
     <string name="about">关于</string>
     <string name="version">RideTime · 骑时 %1$s (%2$d)</string>
     <string name="intro">骑行有时，还车有数。\n\n本工具独立开发，与美团官方无关。仅提交系统倒计时请求并尝试打开美团，不读取订单、不追踪位置、不收集或上传个人数据。</string>

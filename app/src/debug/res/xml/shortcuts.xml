@@ -1,10 +1,14 @@
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
-    <shortcut android:shortcutId="open_settings" android:shortcutShortLabel="@string/settings">
+    <shortcut android:shortcutId="open_settings" android:enabled="true"
+        android:icon="@drawable/shortcut_gear" android:shortcutLongLabel="@string/settings"
+        android:shortcutShortLabel="@string/settings">
         <intent android:action="com.gjw.ridetime.SETTINGS"
-            android:targetPackage="com.gjw.ridetime.debug" android:targetClass="com.gjw.ridetime.LauncherActivity"/>
+            android:targetPackage="com.gjw.ridetime.debug" android:targetClass="com.gjw.ridetime.EntryActivity"/>
     </shortcut>
-    <shortcut android:shortcutId="open_home" android:shortcutShortLabel="@string/open_home">
+    <shortcut android:shortcutId="open_home" android:enabled="true"
+        android:icon="@drawable/shortcut_house" android:shortcutLongLabel="@string/open_home"
+        android:shortcutShortLabel="@string/open_home">
         <intent android:action="com.gjw.ridetime.HOME"
-            android:targetPackage="com.gjw.ridetime.debug" android:targetClass="com.gjw.ridetime.LauncherActivity"/>
+            android:targetPackage="com.gjw.ridetime.debug" android:targetClass="com.gjw.ridetime.EntryActivity"/>
     </shortcut>
 </shortcuts>

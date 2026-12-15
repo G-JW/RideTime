@@ -5,16 +5,19 @@ import android.content.Intent
 import android.os.Bundle
 import java.util.UUID
 
-class LauncherActivity : Activity() {
+class LauncherActivity : EntryActivity()
+
+open class EntryActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val desktop = savedInstanceState == null && intent.action == Intent.ACTION_MAIN &&
+        val desktop = Brand.entries.any { intent.component?.className == it.launcher } &&
+            savedInstanceState == null && intent.action == Intent.ACTION_MAIN &&
             intent.hasCategory(Intent.CATEGORY_LAUNCHER) &&
             intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
         // Never forward extras, data or flags supplied by external callers.
         startActivity(Intent(this, MainActivity::class.java).apply {
             action = when {
-                this@LauncherActivity.intent.action == SETTINGS -> SETTINGS
+                this@EntryActivity.intent.action == SETTINGS -> SETTINGS
                 desktop -> DESKTOP
                 else -> HOME
             }

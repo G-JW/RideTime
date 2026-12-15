@@ -2,6 +2,12 @@
 
 骑行有时，还车有数。Android 8.0 起，简体中文。
 
+## 下载测试版
+
+[下载第二版 Debug APK](https://github.com/G-JW/RideTime/releases/download/debug-1.0.0-2/RideTime-1.0.0-debug.2.apk) · [预发布记录和 SHA-256](https://github.com/G-JW/RideTime/releases/tag/debug-1.0.0-2)
+
+可直接覆盖安装第一版。测试包可调试，尚未完成真机验收。首次打开后返回桌面长按图标。如果没有“应用设置”，点首页右上角齿轮 → 添加设置到桌面，按系统提示确认。固定快捷方式取决于桌面支持。当前仅支持美团，配色与图标使用美团黄，系统主题图标可能覆盖底色。
+
 ## 本地开发
 
 使用 JDK 17、Android SDK Platform 35、Build Tools 35.0.0 和 Platform Tools。
@@ -45,7 +51,7 @@ shasum -a 256 -c RideTime-v1.0.0.apk.sha256
 adb install -r RideTime-v1.0.0.apk
 ```
 
-## v1.0.0（开发中，尚未发布）
+## v1.0.0（预发布测试中）
 
 首版仅提供美团单车入口、系统倒计时、手动或自动启动、桌面快捷菜单和浅深外观。参考 [Simiely 的开发文档](https://github.com/Simiely/meituan-bike-reminder/blob/main/DEVELOPMENT.md) 独立实现。仅尝试限定美团包名的 scanQRCode 候选，明确派发失败后才尝试首页。若路径被美团忽略，请手动扫一扫。该 URI 和 1 秒切换间隔尚未实机验证，暂无已确认兼容机型。
 

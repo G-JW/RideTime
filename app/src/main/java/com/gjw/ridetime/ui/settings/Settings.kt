@@ -16,6 +16,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.gjw.ridetime.R
 import com.gjw.ridetime.data.*
+import com.gjw.ridetime.ui.theme.*
+import androidx.compose.ui.res.painterResource
 
 @Composable
 fun Confirm(message: Int, cancel: () -> Unit, accept: () -> Unit) {
@@ -25,8 +27,11 @@ fun Confirm(message: Int, cancel: () -> Unit, accept: () -> Unit) {
 }
 
 @Composable
-private fun Item(title: Int, value: String? = null, click: () -> Unit) {
+private fun Item(title: Int, icon: Int, value: String? = null, click: () -> Unit) {
     ListItem(headlineContent = { Text(stringResource(title)) },
+        leadingContent = { Badge(icon) },
+        trailingContent = { Icon(painterResource(R.drawable.ic_next), null, Modifier.size(18.dp)) },
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         supportingContent = value?.let { { Text(it) } },
         modifier = Modifier.clickable(onClick = click))
 }
@@ -73,7 +78,7 @@ private fun Duration(minutes: Int, close: () -> Unit, save: (Int) -> Unit) {
 }
 
 @Composable
-fun Settings(settings: UserSettings, labels: Map<String, Int>, save: (UserSettings) -> Unit, about: () -> Unit) {
+fun Settings(settings: UserSettings, labels: Map<String, Int>, save: (UserSettings) -> Unit, pin: () -> Unit, about: () -> Unit) {
     var dialog by rememberSaveable { mutableIntStateOf(0) }
     val close = { dialog = 0 }
     fun update(value: UserSettings) {
@@ -82,17 +87,32 @@ fun Settings(settings: UserSettings, labels: Map<String, Int>, save: (UserSettin
     }
     val themes = mapOf(ThemeMode.SYSTEM to R.string.system, ThemeMode.LIGHT to R.string.light, ThemeMode.DARK to R.string.dark)
     val modes = mapOf(LaunchMode.MANUAL to R.string.manual, LaunchMode.AUTO to R.string.auto)
-    Text(stringResource(R.string.ride), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.primary)
-    Item(R.string.platform, stringResource(labels.getValue(settings.providerId))) { dialog = R.string.platform }
-    Item(R.string.duration, stringResource(R.string.minutes, settings.reminderMinutes)) { dialog = R.string.duration }
-    HorizontalDivider()
-    Item(R.string.launch, stringResource(modes.getValue(settings.launchMode))) { dialog = R.string.launch }
-    Item(R.string.appearance, stringResource(themes.getValue(settings.themeMode))) { dialog = R.string.appearance }
-    HorizontalDivider()
-    Text(stringResource(R.string.other), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.primary)
-    Item(R.string.help) { dialog = R.string.help }
-    Item(R.string.about, click = about)
-    Item(R.string.reset) { dialog = R.string.reset }
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Group {
+            Item(R.string.platform, R.drawable.mark, stringResource(labels.getValue(settings.providerId))) {
+                dialog = R.string.platform
+            }
+            HorizontalDivider(Modifier.padding(start = 74.dp, end = 16.dp))
+            Item(R.string.duration, R.drawable.ic_time, stringResource(R.string.minutes, settings.reminderMinutes)) {
+                dialog = R.string.duration
+            }
+        }
+        Group {
+            Item(R.string.launch, R.drawable.ic_play, stringResource(modes.getValue(settings.launchMode))) {
+                dialog = R.string.launch
+            }
+            Item(R.string.pin, R.drawable.ic_pin, stringResource(R.string.pin_hint), pin)
+            Item(R.string.appearance, R.drawable.ic_moon, stringResource(themes.getValue(settings.themeMode))) {
+                dialog = R.string.appearance
+            }
+        }
+        Group {
+            Item(R.string.help, R.drawable.ic_book) { dialog = R.string.help }
+            Item(R.string.about, R.drawable.ic_info, click = about)
+            Item(R.string.reset, R.drawable.ic_reset) { dialog = R.string.reset }
+        }
+    }
     when (dialog) {
         R.string.platform -> Choices(dialog, labels, settings.providerId, close) { update(settings.copy(providerId = it)) }
         R.string.duration -> Duration(settings.reminderMinutes, close) { update(settings.copy(reminderMinutes = it)) }

@@ -26,7 +26,7 @@ RideTime 是一款轻量级 Android 共享单车启动与还车提醒工具。�
 | 默认启动 | 手动点击开始 |
 | 自动模式设置入口 | 桌面长按快捷菜单 |
 | 提醒时长 | 所有平台共用一个全局配置 |
-| UI 外观 | 固定品牌主题色，支持浅色、深色 |
+| UI 外观 | 跟随已选平台的品牌主题色，支持浅色、深色 |
 | 开发方式 | 独立新项目，参考原项目 |
 | 发布方式 | GitHub Actions 自动签名并发布 APK |
 
@@ -38,11 +38,11 @@ RideTime 是一款轻量级 Android 共享单车启动与还车提醒工具。�
 | 仓库 / 工程名 | RideTime |
 | applicationId / namespace | `com.gjw.ridetime`（正式首发前确认；发布后保持稳定） |
 | debug applicationId | `com.gjw.ridetime.debug` |
-| 版本 | `versionName=1.0.0`、`versionCode=1` |
+| 版本 | `versionName=1.0.0`、`versionCode=2` |
 | minSdk | 26（Android 8.0） |
 | compileSdk / targetSdk | 初始化时选择已安装、官方支持的稳定版本，并固定具体整数；不得使用预览版 |
 | 默认提醒 | 50 分钟；整数 1–180 分钟 |
-| 默认主题模式 | 跟随系统；可选浅色、深色；始终使用品牌配色 |
+| 默认主题模式 | 跟随系统；可选浅色、深色；始终使用所选平台配色 |
 | 首版语言 | 简体中文，用户可见文字放 `strings.xml`，为国际化预留资源结构 |
 | 首发渠道 | GitHub Releases；不做应用商店发布、应用内更新 |
 
@@ -60,7 +60,7 @@ RideTime 是一款轻量级 Android 共享单车启动与还车提醒工具。�
 | F06 | 系统时钟 | 通过官方 Intent 设置倒计时；失败有可理解的引导 |
 | F07 | 扫码适配 | 尝试可验证的美团扫码入口；必要时打开美团首页并提示手动扫码 |
 | F08 | 异常和防重复 | 未安装、无时钟处理器、跳转受限、连续点击、返回应用均有处理 |
-| F09 | 原生界面 | 首页、设置、关于；固定品牌色、浅深模式、无障碍可读性 |
+| F09 | 原生界面 | 首页、设置、关于；平台品牌色、浅深模式、无障碍可读性 |
 | F10 | 自动发布 | CI 检查；版本 tag 触发签名 APK 构建、验签、GitHub Release |
 
 ### 2.2 明确不实现
@@ -121,9 +121,9 @@ RideTime 是一款轻量级 Android 共享单车启动与还车提醒工具。�
 
 ### 3.4 视觉规范
 
-- 固定品牌主色建议 `#F5C842`（金黄），浅色主按钮使用深色文字 `#202124`；深色方案使用适合深色背景的金黄系强调色。由 `lightColorScheme` / `darkColorScheme` 定义成对的 on-color 与 surface，不开启 Dynamic Color；用真实对比度检查确定最终色值。
+- 美团主色采用 `#F5C842`（金黄），浅色主按钮使用深色文字 `#202124`；深色方案使用适合深色背景的金黄系强调色。由 `lightColorScheme` / `darkColorScheme` 定义成对的 on-color 与 surface，不开启 Dynamic Color；用真实对比度检查确定最终色值。
 - 使用 Material 3 的 `Scaffold`、`TopAppBar`、`Button`、`ListItem`、`RadioButton`、`AlertDialog` 等，不手写一套组件库。使用系统字体、系统返回、标准触摸目标（至少 48dp），支持大字体与 TalkBack。
-- 自适应 launcher icon：简洁钟表结合骑行元素，自有图形，不复制美团商标；提供前景/背景资源和常规兼容图标。必要时提供单色层供系统主题图标使用。
+- 自适应 launcher icon：粗黑线条自行车配平台纯色背景，自有图形，不复制美团商标；提供前景/背景资源和常规兼容图标。必要时提供单色层供系统主题图标使用。
 - 正确处理 edge-to-edge、状态栏/导航栏与 IME insets；不同屏宽及大字体下内容可滚动，不截断核心按钮。
 
 ## 4. 启动流程与防重复策略
@@ -360,7 +360,7 @@ adb devices
 ### 7.2 应用标识、版本和产物
 
 - 正式包 `com.gjw.ridetime`；debug 添加 `.debug`，应用显示名建议 `RideTime Debug`，与 release 并存。快捷菜单需分别验证。
-- 首版 `versionName=1.0.0`、`versionCode=1`，后续每次正式发布严格增加 versionCode。以仓库内唯一版本来源为准，Git tag `vX.Y.Z` 必须与 versionName 一致。
+- 首版 `versionName=1.0.0`、`versionCode=2`，后续每次正式发布严格增加 versionCode。以仓库内唯一版本来源为准，Git tag `vX.Y.Z` 必须与 versionName 一致。
 - Debug 自动使用本地 debug key，不依赖正式密钥。Release 必须使用项目长期持有的同一签名密钥；不把未签名产物或 debug 签名产物作为正式版本发布。
 - GitHub Release 附件命名 `RideTime-v1.0.0.apk`、`RideTime-v1.0.0.apk.sha256`。不做 AAB / Play App Signing。
 
@@ -490,7 +490,7 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 
 ### 9.2 真机验收矩阵
 
-**2026-12-16 执行状态：T01–T13 全部 BLOCKED，ADB 未发现设备，T07 正式变体及 T13 还缺正式签名包。**
+**2026-12-16 执行状态：首轮本地检查 T01–T13 全部 BLOCKED，ADB 未发现设备，后续用户反馈见第 13 节，T07 正式变体及 T13 还缺正式签名包。**
 
 至少在项目所有者的 Android 真机（优先小米 / HyperOS，记录具体型号与系统版本）执行；如能获取第二个不同厂商机型再验证，不能将未经验证的机型写为已支持。测试不要求真实付费解锁单车。
 
@@ -532,7 +532,7 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 
 - [x] 实现 UserSettings / DataStore / Repository / ViewModel。
 - [x] 完成首页、设置、关于、说明、恢复默认、输入校验及资源字符串。
-- [x] 实现固定品牌色、浅深主题、图标、edge-to-edge、可访问性。
+- [x] 实现平台品牌色、浅深主题、图标、edge-to-edge、可访问性。
 - [ ] 设置及 UI 测试；重启应用确认持久化。
 
 ### P3：启动模式与生命周期（`feat: add safe automatic launch and shortcuts`）
@@ -621,3 +621,11 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 - [debug-1.0.0-1](https://github.com/G-JW/RideTime/releases/tag/debug-1.0.0-1) 指向 875f7d0，调试签名。回下载 APK 和校验文件后通过逐字节比对、SHA-256 和 apksigner 验证。SHA-256 为 `b91ce6fd312379da88f0d9da44da0987ed1a18c31fb414e27e227b6a8be60def`。
 - [首次 CI](https://github.com/G-JW/RideTime/actions/runs/49605140291) 未在 PATH 找到 sdkmanager。改为检查预装 SDK，仅缺失时从 ANDROID_HOME 调用。测试包不变。
 - T01–T12 待所有者反馈；T07 正式变体、T13 和正式发布仍 BLOCKED。未创建正式密钥或正式标签。
+
+### 2026-12-16 第二轮真机验收
+
+- 所有者反馈红米 K80U 首包长按仅有删除、详细信息。T07 Debug 首轮未通过，系统与桌面版本未知。未据此判定其他用例通过。第一轮修正 SDK 路径后 [CI 已通过](https://github.com/G-JW/RideTime/actions/runs/49605413726)。
+- 所有者确认公开仓库、推送 main 及发布第二版 Debug 预发布包。仓库已公开，测试版本 1.0.0 (2)，沿用第一版调试证书。正式验收与正式签名仍受 §9 门槛约束。
+- 按用户截图调整 F09。首页、设置与关于采用圆角卡片，主题与粗黑自行车底色由已选平台决定。美团黄默认启用；仅预留哈啰蓝资源和禁用的桌面别名，未注册未经验证的骑行服务。系统主题图标可能覆盖应用配色。
+- F05 保留静态双快捷菜单，补充图标，拆分桌面启动与安全入口。系统未登记静态设置项时补动态项；设置页可主动请求固定到桌面。不增加权限。若桌面不提供此能力，可从最近任务返回首页点齿轮。
+- 本地 14 项 JVM 通过，两种变体 Lint 各 0 错误、4 警告。Debug APK 与 6 项设备测试编译成功，aapt 核对两种变体的快捷菜单图标、目标包名及入口类。尚无已授权设备，T07、T12 和覆盖安装待用户复测。
