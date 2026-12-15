@@ -1,0 +1,83 @@
+name: Signed APK
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+concurrency:
+  group: ridetime-release
+  cancel-in-progress: false
+
+jobs:
+  trusted:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify trusted tag before running project code
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git merge-base --is-ancestor HEAD origin/main
+          bash .github/scripts/version.sh
+  checks:
+    needs: trusted
+    uses: ./.github/workflows/ci.yml
+  release:
+    needs: checks
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Recheck version after approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/version.sh
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: corretto
+          java-version: '17'
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Sign APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_SIGNER_SHA256: ${{ vars.ANDROID_SIGNER_SHA256 }}
+        run: |
+          set -euo pipefail
+          : "${ANDROID_KEYSTORE_BASE64:?}" "${ANDROID_KEYSTORE_PASSWORD:?}" "${ANDROID_KEY_ALIAS:?}"
+          : "${ANDROID_KEY_PASSWORD:?}" "${ANDROID_SIGNER_SHA256:?}"
+          umask 077
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/ridetime-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_FILE"
+          unset ANDROID_KEYSTORE_BASE64
+          ./gradlew --no-daemon --no-build-cache :app:assembleRelease
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/ridetime-release.jks"
+      - name: Check certificate, metadata and checksum
+        env:
+          ANDROID_SIGNER_SHA256: ${{ vars.ANDROID_SIGNER_SHA256 }}
+        run: bash .github/scripts/verify.sh
+      - name: Publish once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          bash .github/scripts/version.sh
+          apk="RideTime-$TAG.apk"
+          gh release create "$TAG" --verify-tag --title "RideTime $TAG" --generate-notes "$apk" "$apk.sha256"

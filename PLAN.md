@@ -542,9 +542,9 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 
 ### P4：CI/CD、签名与发布准备（`ci: configure signed APK release pipeline`）
 
-- [ ] 添加 `ci.yml`，确保无真实密钥的 debug 构建 / 测试通过。
-- [ ] 实现 Gradle release 签名配置、本地模板、`release.yml`、验签/版本/哈希检查与清理。
-- [ ] README 写明本地构建、配置 Secrets、生成签名、发布、下载及已知限制。
+- [x] 添加 `ci.yml`，确保无真实密钥的 debug 构建 / 测试通过。
+- [x] 实现 Gradle release 签名配置、本地模板、`release.yml`、验签/版本/哈希检查与清理。
+- [x] README 写明本地构建、配置 Secrets、生成签名、发布、下载及已知限制。
 - [ ] 所有者创建并备份正式 JKS，设置 Secrets 与预期证书指纹（人工步骤）。
 - [ ] 运行 CI、预检正式签名；完成真机 release 安装和更新测试（不发布未通过版本）。
 
@@ -591,7 +591,7 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 | P1 | 本地通过 / BLOCKED | 5 项 JVM 测试、Debug、Lint、androidTest APK 编译通过。仅启用包名限定的 scanQRCode 候选和首页降级，1000ms 前台间隔、真实页面、锁屏及 1 分钟计时待真机。 |
 | P2 | 本地通过 / BLOCKED | 累计 9 项 JVM 通过，含临时 DataStore 文件关闭重开、重置、读写异常和非法配置。Debug、Lint、UI 测试 APK 编译通过。金黄/墨色 10.14:1，浅底/深金 6.73:1。应用重启、UI 实跑、TalkBack 与大字体待设备。 |
 | P3 | 本地通过 / BLOCKED | 累计 11 项 JVM、Debug、Lint 通过，含事件重投与 10 秒窗口。Compose 导航重建测试编译通过。桌面复用、快捷菜单、最近任务与进程重建待 T06–T08。 |
-| P4 | TODO | — |
+| P4 | 本地通过 / BLOCKED | 无密钥 Debug、11 项 JVM、双变体 Lint、androidTest 编译通过。assembleRelease 因缺签名配置按预期失败。Wrapper JAR 校验、actionlint 1.7.7、离线版本脚本正反例、拒绝 Debug 证书通过。无远程，待所有者配置保护规则、JKS、Secrets、指纹并授权 CI 与安装。 |
 | P5 | TODO | — |
 
 工具链实际版本（2026-12-16）：macOS 15.8.3 arm64，Git 2.39.5，未发现 Android Studio 或现成 SDK/JDK，使用项目忽略目录中的 Corretto 17.0.21.1、SDK 35 r2、Build Tools 35.0.0、Platform Tools 37.0.3。Gradle 8.11.1、AGP 8.9.2、Kotlin/Compose 插件 2.1.21、BOM 2025.05.01。提交以第 10 节对应标题在 git log 中定位。
