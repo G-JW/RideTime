@@ -4,9 +4,9 @@
 
 ## 下载测试版
 
-[下载第四版 Debug APK](https://github.com/G-JW/RideTime/releases/download/debug-1.0.0-4/RideTime-1.0.0-debug.4.apk) · [预发布记录和 SHA-256](https://github.com/G-JW/RideTime/releases/tag/debug-1.0.0-4)
+[下载第五版 Debug APK](https://github.com/G-JW/RideTime/releases/download/debug-1.0.0-5/RideTime-1.0.0-debug.5.apk) · [预发布记录和 SHA-256](https://github.com/G-JW/RideTime/releases/tag/debug-1.0.0-5)
 
-可直接覆盖安装前三版。此包可调试，尚未完成真机验收。桌面长按菜单取决于启动器支持，首页右上角齿轮始终可进入设置。
+可直接覆盖安装前四版。此包可调试，尚未完成真机验收。桌面长按菜单取决于启动器支持，首页右上角齿轮始终可进入设置。
 
 ## 本地开发
 
@@ -37,12 +37,16 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
 
 扫码、解锁和确认还车都由用户在所选平台操作。计时可能早于解锁。应用无法确认计时结果，无法取消外部任务，无法保证避免超时费用。请在系统时钟核实提醒，在所选平台确认还车成功。提醒及锁屏表现由系统和时钟决定。应用无联网服务，不采集个人数据。
 
-## 签名和发布（仅限所有者）
+## 测试版发布
+
+在原调试签名机器上，提交递增的 versionCode 后运行 `scripts/publish-debug.sh [说明文件]`。脚本会构建并验签、推送 main，等对应提交的 GitHub Actions 通过后发布预发布版，并从公开地址下载核对。需要 GitHub CLI 和仓库写权限。已有版本不会被覆盖。普通推送只执行 CI。
+
+## 正式签名和发布（仅限所有者）
 
 - 在仓库外按 [PLAN.md §7.3](PLAN.md#73-所有者一次性创建密钥人工执行) 交互创建长期 JKS，分开备份密钥与密码。使用 keytool -list -v 核对证书 SHA-256。不要把密钥或口令交给聊天、提交到仓库或写入命令行。
 - 本地可按 keystore.properties.example 创建 keystore.properties，先设权限 600 再填写。环境变量 ANDROID_KEYSTORE_FILE、ANDROID_KEYSTORE_PASSWORD、ANDROID_KEY_ALIAS、ANDROID_KEY_PASSWORD 优先。运行 `./gradlew --no-daemon :app:assembleRelease`，缺少签名参数会失败。
 - GitHub 仓库保护 main 和 v* 标签，限制写入，要求 Android checks 通过。在受保护的 release environment 配置审批与标签限制。添加 Secrets ANDROID_KEYSTORE_BASE64（JKS 的 Base64）、ANDROID_KEYSTORE_PASSWORD、ANDROID_KEY_ALIAS、ANDROID_KEY_PASSWORD，设置变量 ANDROID_SIGNER_SHA256 为证书指纹。Base64 不是加密。具体命令见 PLAN.md §8。
-- 版本仅改 app/version.properties，递增 versionCode。完成 §9 真机验收并经所有者确认后，由所有者在可信 main 提交上按 §8.3 创建并推送匹配 versionName 的 vX.Y.Z 标签。工作流重新执行 CI，再签名、验证指纹、包名和版本，生成校验文件并发布。失败后先检查 Releases 和草稿，不覆盖附件。
+- 版本仅改 app/version.properties，递增 versionCode。完成 §9 真机验收并备齐签名配置后，在可信 main 提交上按 §8.3 创建并推送匹配 versionName 的 vX.Y.Z 标签。工作流重新执行 CI，再签名、验证指纹、包名和版本，生成校验文件并发布。失败后先检查 Releases 和草稿，不覆盖附件。
 - 从本项目 GitHub Releases 下载配对的 APK 与 .sha256，放在同一目录。以下以首版为例，需先核对证书指纹再安装。保留已有安装以测试升级。
 
 ```sh
