@@ -614,3 +614,10 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 - Debug APK 为 com.gjw.ridetime.debug，1.0.0 (1)，apksigner v2 与 SHA-256 本地复核通过。Release 合并清单为 com.gjw.ridetime，1.0.0 (1)，仅 LauncherActivity 导出；仅 SET_ALARM 与 AndroidX 应用内签名级动态接收器权限。未产生正式 APK。
 - 核对 69 个 Release 运行时制品及父 POM，68 个 Apache 2.0、1 个 DataStore 内嵌 Protobuf BSD-3-Clause，许可原文已打包。Git 历史文件名和常见私钥、凭据模式检查未见敏感项。
 - 决策记录：不改变产品范围。使用轻量页面路由；仅查询目标包和时钟动作，无需查询所有 imeituan 处理器。移除 AndroidX 性能工具接收器，仅对移除标记局部忽略 MissingClass 误报。因无已安装工具链，采用本地忽略目录的命令行工具。项目仓库链接待真实 URL 可用。
+
+### 2026-12-16 首轮真机验收包
+
+- 所有者确认新建私有仓库 [G-JW/RideTime](https://github.com/G-JW/RideTime)、推送 main 和发布测试包。此前无远程仓库的记录为初始化时状态。
+- [debug-1.0.0-1](https://github.com/G-JW/RideTime/releases/tag/debug-1.0.0-1) 指向 875f7d0，调试签名。回下载 APK 和校验文件后通过逐字节比对、SHA-256 和 apksigner 验证。SHA-256 为 `b91ce6fd312379da88f0d9da44da0987ed1a18c31fb414e27e227b6a8be60def`。
+- [首次 CI](https://github.com/G-JW/RideTime/actions/runs/49605140291) 未在 PATH 找到 sdkmanager。改为检查预装 SDK，仅缺失时从 ANDROID_HOME 调用。测试包不变。
+- T01–T12 待所有者反馈；T07 正式变体、T13 和正式发布仍 BLOCKED。未创建正式密钥或正式标签。
