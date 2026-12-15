@@ -528,9 +528,9 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 
 ### P2：设置与完整 UI（`feat: add Compose UI and persisted settings`）
 
-- [ ] 实现 UserSettings / DataStore / Repository / ViewModel。
-- [ ] 完成首页、设置、关于、说明、恢复默认、输入校验及资源字符串。
-- [ ] 实现固定品牌色、浅深主题、图标、edge-to-edge、可访问性。
+- [x] 实现 UserSettings / DataStore / Repository / ViewModel。
+- [x] 完成首页、设置、关于、说明、恢复默认、输入校验及资源字符串。
+- [x] 实现固定品牌色、浅深主题、图标、edge-to-edge、可访问性。
 - [ ] 设置及 UI 测试；重启应用确认持久化。
 
 ### P3：启动模式与生命周期（`feat: add safe automatic launch and shortcuts`）
@@ -589,7 +589,7 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 |---|---|---|
 | P0 | DONE | 初始化本地 main，Wrapper 发行包 SHA-256 通过，help、assembleDebug、lintDebug 成功。ADB 无设备，安装和真机测试 BLOCKED，需连接并授权 USB 调试。 |
 | P1 | 本地通过 / BLOCKED | 5 项 JVM 测试、Debug、Lint、androidTest APK 编译通过。仅启用包名限定的 scanQRCode 候选和首页降级，1000ms 前台间隔、真实页面、锁屏及 1 分钟计时待真机。 |
-| P2 | TODO | — |
+| P2 | 本地通过 / BLOCKED | 累计 9 项 JVM 通过，含临时 DataStore 文件关闭重开、重置、读写异常和非法配置。Debug、Lint、UI 测试 APK 编译通过。金黄/墨色 10.14:1，浅底/深金 6.73:1。应用重启、UI 实跑、TalkBack 与大字体待设备。 |
 | P3 | TODO | — |
 | P4 | TODO | — |
 | P5 | TODO | — |

@@ -5,7 +5,7 @@
         <intent><action android:name="android.intent.action.SET_TIMER"/></intent>
         <intent><action android:name="android.intent.action.SHOW_TIMERS"/></intent>
     </queries>
-    <application android:allowBackup="false" android:label="@string/app_name"
+    <application android:icon="@mipmap/ic_launcher" android:dataExtractionRules="@xml/transfer" android:fullBackupContent="false" android:allowBackup="false" android:label="@string/app_name"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>

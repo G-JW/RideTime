@@ -1,0 +1,62 @@
+package com.gjw.ridetime
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.*
+import com.gjw.ridetime.data.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.IOException
+
+class SettingsTest {
+    @get:Rule val temp = TemporaryFolder()
+    private val providers = setOf("meituan")
+
+    @Test fun minutes() {
+        for (n in listOf(1, 50, 180)) assertEquals(n, parseMinutes(n.toString()))
+        for (s in listOf("0", "181", "-1", "2.0", "", "999999999999", "+1", " 5")) assertNull(parseMinutes(s))
+    }
+
+    @Test fun reopenAndReset() = runTest {
+        val file = temp.root.resolve("test.preferences_pb")
+        fun open(scope: CoroutineScope) =
+            SettingsRepository(PreferenceDataStoreFactory.create(scope = scope) { file }, providers)
+        val job = SupervisorJob()
+        val first = open(CoroutineScope(job + Dispatchers.IO))
+        val custom = UserSettings(1, launchMode = LaunchMode.AUTO, themeMode = ThemeMode.DARK)
+        try {
+            assertEquals(Loaded(), first.data.first())
+            first.save(custom)
+        } finally {
+            job.cancelAndJoin()
+        }
+        val second = open(backgroundScope)
+        assertEquals(Loaded(custom), second.data.first())
+        second.save(UserSettings())
+        assertEquals(Loaded(), second.data.first())
+    }
+
+    private val broken = SettingsRepository(object : DataStore<Preferences> {
+        override val data = flow<Preferences> { throw IOException() }
+        override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences = throw IOException()
+    }, providers)
+
+    @Test fun unsafeConfigurationNeverEnablesAuto() {
+        for (pair in listOf(stringPreferencesKey("theme_mode") to "INVALID",
+            stringPreferencesKey("provider_id") to "unknown", intPreferencesKey("reminder_minutes") to 181,
+            stringPreferencesKey("reminder_minutes") to "50")) {
+            val input = preferencesOf(stringPreferencesKey("launch_mode") to "AUTO", pair)
+            assertEquals(Loaded(invalid = true), broken.decode(input))
+        }
+        assertTrue(broken.decode(preferencesOf(stringPreferencesKey("launch_mode") to "invalid")).invalid)
+    }
+
+    @Test fun failures() = runTest {
+        assertEquals(Loaded(invalid = true), broken.data.first())
+        assertTrue(runCatching { broken.save(UserSettings()) }.exceptionOrNull() is IOException)
+    }
+}
