@@ -27,7 +27,8 @@ class SettingsTest {
             SettingsRepository(PreferenceDataStoreFactory.create(scope = scope) { file }, providers)
         val job = SupervisorJob()
         val first = open(CoroutineScope(job + Dispatchers.IO))
-        val custom = UserSettings(1, providerId = "hellobike", launchMode = LaunchMode.AUTO, themeMode = ThemeMode.DARK, scanDelayMs = 1700)
+        val custom = UserSettings(1, providerId = "hellobike", launchMode = LaunchMode.AUTO, themeMode = ThemeMode.DARK,
+            scanDelayMs = 1700, autoOpenPlatform = false)
         try {
             assertEquals(Loaded(), first.data.first())
             first.save(custom)
@@ -52,6 +53,7 @@ class SettingsTest {
         val old = preferencesOf(stringPreferencesKey("launch_mode") to "AUTO")
         assertEquals(1000, broken.decode(old).settings.scanDelayMs)
         assertEquals(LaunchMode.AUTO, broken.decode(old).settings.launchMode)
+        assertTrue(broken.decode(old).settings.autoOpenPlatform)
         for (ms in listOf(100, 500, 1000, 5000)) {
             assertEquals(ms, broken.decode(preferencesOf(key to ms)).settings.scanDelayMs)
         }
@@ -63,7 +65,7 @@ class SettingsTest {
     @Test fun unsafeConfigurationNeverEnablesAuto() {
         for (pair in listOf(stringPreferencesKey("theme_mode") to "INVALID",
             stringPreferencesKey("provider_id") to "unknown", intPreferencesKey("reminder_minutes") to 181,
-            stringPreferencesKey("reminder_minutes") to "50")) {
+            stringPreferencesKey("auto_open_platform") to "true", stringPreferencesKey("reminder_minutes") to "50")) {
             val input = preferencesOf(stringPreferencesKey("launch_mode") to "AUTO", pair)
             assertEquals(Loaded(invalid = true), broken.decode(input))
         }

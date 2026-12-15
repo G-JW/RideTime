@@ -54,6 +54,28 @@ class RideTest {
         assertTrue(ride.state.value.sent)
     }
 
+    @Test fun manualOpenSkipsWaitAndNeverSchedulesAScan() = runTest {
+        ride.start(50, clock, bike, scanDelayMs = 5000, autoOpenPlatform = false) { true }
+        assertEquals(0L, currentTime)
+        assertEquals(Stage.AwaitingManualOpen, ride.state.value.stage)
+        assertTrue(ride.state.value.sent)
+        ride.interrupt()
+        advanceTimeBy(6000)
+        assertEquals(Stage.AwaitingManualOpen, ride.state.value.stage)
+        assertEquals(0, scans)
+        ride.scan(bike)
+        assertEquals(1, requests)
+        assertEquals(1, scans)
+    }
+
+    @Test fun manualOpenDoesNotHideClockFailure() = runTest {
+        result = Dispatch.Denied
+        ride.start(50, clock, bike, autoOpenPlatform = false) { true }
+        assertEquals(Stage.ClockDispatchFailed, ride.state.value.stage)
+        assertFalse(ride.state.value.sent)
+        assertEquals(0, scans)
+    }
+
     @Test fun preflight() = runTest {
         installed = false
         start()

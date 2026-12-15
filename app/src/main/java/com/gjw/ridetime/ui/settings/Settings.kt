@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -163,11 +164,25 @@ fun Settings(settings: UserSettings, labels: Map<String, Int>, save: (UserSettin
             }
         }
         Group {
-            Item(R.string.scan_delay, R.drawable.ic_delay, seconds(settings.scanDelayMs)) {
-                dialog = R.string.scan_delay
-            }
             Item(R.string.launch, R.drawable.ic_play, stringResource(modes.getValue(settings.launchMode))) {
                 dialog = R.string.launch
+            }
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.auto_open)) },
+                supportingContent = {
+                    Text(stringResource(if (settings.autoOpenPlatform) R.string.auto_open_on else R.string.auto_open_off))
+                },
+                leadingContent = { Badge(R.drawable.mark) },
+                trailingContent = { Switch(checked = settings.autoOpenPlatform, onCheckedChange = null) },
+                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                modifier = Modifier.toggleable(settings.autoOpenPlatform, role = Role.Switch) {
+                    save(settings.copy(autoOpenPlatform = it))
+                }
+            )
+            if (settings.autoOpenPlatform) {
+                Item(R.string.scan_delay, R.drawable.ic_delay, seconds(settings.scanDelayMs)) {
+                    dialog = R.string.scan_delay
+                }
             }
             Item(R.string.appearance, R.drawable.ic_moon, stringResource(themes.getValue(settings.themeMode))) {
                 dialog = R.string.appearance

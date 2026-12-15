@@ -27,6 +27,7 @@ fun Home(
         saveMinutes(it)
     }
     val provider = stringResource(label)
+    val manual = state.stage == Stage.AwaitingManualOpen
     val colors = MaterialTheme.colorScheme
     val rowColors = ListItemDefaults.colors(containerColor = colors.surfaceContainer)
     Column(Modifier.fillMaxWidth().padding(16.dp, 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -58,11 +59,12 @@ fun Home(
                     R.string.qingju -> R.string.qingju_hint
                     else -> R.string.idle
                 }), color = colors.onSurfaceVariant)
-                Button(start, Modifier.heightIn(min = 48.dp), enabled = !state.stage.busy,
+                Button(if (manual) scan else start, Modifier.heightIn(min = 48.dp), enabled = !state.stage.busy,
                     colors = ButtonDefaults.buttonColors(colors.primaryContainer, colors.onPrimaryContainer)) {
                     Icon(painterResource(R.drawable.ic_play), null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(when (state.stage) {
+                        Stage.AwaitingManualOpen -> R.string.open_platform
                         Stage.DispatchingTimer -> R.string.sending
                         Stage.TimerRequestSent -> R.string.wait_scan
                         Stage.OpeningScanner -> R.string.opening
@@ -77,7 +79,9 @@ fun Home(
                 Status(state, provider, label)
                 if (!state.stage.busy) {
                     OutlinedButton(showClock) { Text(stringResource(R.string.show_clock)) }
-                    FilledTonalButton(scan) {
+                    if (manual) {
+                        TextButton(start) { Text(stringResource(R.string.new_timer)) }
+                    } else FilledTonalButton(scan) {
                         Text(stringResource(if (state.stage == Stage.ScannerDispatchFailed) R.string.retry else R.string.continue_scan, provider))
                     }
                     if (state.sent) Text(stringResource(R.string.check_cancel), color = colors.onSurfaceVariant)
@@ -99,6 +103,7 @@ private fun Status(state: LaunchState, provider: String, label: Int) {
         Stage.ClockUnavailable -> R.string.missing_clock
         Stage.ClockDispatchFailed -> R.string.failed_clock
         Stage.ScannerDispatchFailed -> R.string.failed_scan
+        Stage.AwaitingManualOpen -> R.string.manual_open_ready
         Stage.RequiresForeground -> R.string.foreground
         Stage.UnknownExternalResult -> R.string.unknown
         Stage.Attempted -> if (label == R.string.hello) R.string.alipay_attempt else R.string.attempted

@@ -60,9 +60,31 @@ class UiTest {
         ui.runOnIdle { assertEquals(LaunchMode.MANUAL, settings.launchMode) }
         ui.onNodeWithText("确认").performClick()
         ui.runOnIdle { assertEquals(LaunchMode.AUTO, settings.launchMode) }
+        click("自动打开单车平台")
+        ui.onNodeWithText("扫码延迟").assertDoesNotExist()
+        ui.runOnIdle {
+            assertFalse(settings.autoOpenPlatform)
+            assertEquals(LaunchMode.AUTO, settings.launchMode)
+            assertEquals(2000, settings.scanDelayMs)
+        }
+        click("自动打开单车平台")
+        ui.onNodeWithText("扫码延迟").assertExists()
+        ui.runOnIdle { assertTrue(settings.autoOpenPlatform) }
         click("外观")
         ui.onNodeWithText("深色").performClick()
         ui.runOnIdle { assertEquals(ThemeMode.DARK, settings.themeMode) }
+    }
+
+    @Test fun manualOpenButtonOnlyScans() {
+        var scans = 0
+        ui.setContent {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Home(50, R.string.meituan, LaunchState(Stage.AwaitingManualOpen, sent = true),
+                    { error("second timer") }, {}, { scans++ }, LaunchMode.AUTO, {}, {})
+            }
+        }
+        ui.onNodeWithText("打开美团单车").performScrollTo().performClick()
+        ui.runOnIdle { assertEquals(1, scans) }
     }
 
     @Test fun missingClock() {

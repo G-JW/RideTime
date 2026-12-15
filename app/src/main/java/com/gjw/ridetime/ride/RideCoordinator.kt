@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class Stage {
     Idle, DispatchingTimer, TimerRequestSent, OpeningScanner, ClockUnavailable,
     ClockDispatchFailed, ProviderUnavailable, ScannerDispatchFailed, RequiresForeground,
-    UnknownExternalResult, Attempted, Home;
+    UnknownExternalResult, AwaitingManualOpen, Attempted, Home;
 
     val busy get() = this == DispatchingTimer || this == TimerRequestSent || this == OpeningScanner
 }
@@ -37,7 +37,8 @@ class RideCoordinator(initial: LaunchState = LaunchState()) {
 
     suspend fun start(
         minutes: Int, clock: ClockGateway, bike: BikeProvider,
-        scanDelayMs: Int = DEFAULT_SCAN_DELAY_MS, foreground: () -> Boolean
+        scanDelayMs: Int = DEFAULT_SCAN_DELAY_MS, autoOpenPlatform: Boolean = true,
+        foreground: () -> Boolean
     ) {
         if (current.value.stage.busy || minutes !in 1..180 || !validScanDelay(scanDelayMs)) return
         val token = ++generation
@@ -51,6 +52,7 @@ class RideCoordinator(initial: LaunchState = LaunchState()) {
             Dispatch.Missing, Dispatch.Denied -> return update(Stage.ClockDispatchFailed)
             Dispatch.Sent -> current.value = LaunchState(Stage.TimerRequestSent, true, minutes, bike.id)
         }
+        if (!autoOpenPlatform) return update(Stage.AwaitingManualOpen)
         if (token != generation) return update(Stage.RequiresForeground)
         // A pause consumes this handoff, even if the Activity has resumed by the deadline.
         delay(scanDelayMs.toLong())

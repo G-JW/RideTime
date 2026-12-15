@@ -89,7 +89,7 @@ class MainActivity : ComponentActivity() {
         model.markAttempt(now)
         lifecycleScope.launch {
             model.ride.start(settings.reminderMinutes, clock, providers.getValue(settings.providerId),
-                settings.scanDelayMs, external::foreground)
+                settings.scanDelayMs, settings.autoOpenPlatform, external::foreground)
         }
     }
 
@@ -112,7 +112,11 @@ class MainActivity : ComponentActivity() {
         val page by model.page.collectAsStateWithLifecycle()
         val state by model.ride.state.collectAsStateWithLifecycle()
         val displayState = if (state.providerId != null && state.providerId != settings.providerId) {
-            state.copy(stage = if (state.sent) Stage.RequiresForeground else Stage.Idle)
+            state.copy(stage = when {
+                !state.sent -> Stage.Idle
+                !settings.autoOpenPlatform -> Stage.AwaitingManualOpen
+                else -> Stage.RequiresForeground
+            })
         } else state
         val failed by model.writeError.collectAsStateWithLifecycle()
         val saving by model.saving.collectAsStateWithLifecycle()
