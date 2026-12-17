@@ -22,7 +22,7 @@ if [[ ! -f $key ]]; then
     keytool -genkeypair -keystore "$key" -storetype JKS -keyalg RSA -keysize 2048 \
         -validity 10950 -alias ridetime -dname 'CN=RideTime'
 else
-    echo "将使用已有签名文件 $key，不会覆盖。"
+    echo "将使用已有签名文件 ${key}，不会覆盖。"
 fi
 read -r -s -p '再次输入密钥库密码以验签：' store; echo
 read -r -s -p '私钥密码（相同请回车）：' pass; echo
