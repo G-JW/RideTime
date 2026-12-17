@@ -13,11 +13,11 @@ class LaunchGuardTest {
     @Test fun backgroundIntervalIsConsumedExactlyOnce() {
         val guard = LaunchGuard(SavedStateHandle())
         guard.leave(100, Stage.Attempted)
-        assertFalse(guard.returning(10099, auto))
-        assertFalse(guard.returning(10100, auto))
+        assertFalse(guard.returning(60099, auto))
+        assertFalse(guard.returning(60100, auto))
         guard.leave(200, Stage.Attempted)
-        assertTrue(guard.returning(10200, auto))
-        assertFalse(guard.returning(10201, auto))
+        assertTrue(guard.returning(60200, auto))
+        assertFalse(guard.returning(60201, auto))
         guard.leave(500, Stage.Home)
         assertTrue(guard.returning(5500, auto.copy(returnSeconds = 5)))
     }

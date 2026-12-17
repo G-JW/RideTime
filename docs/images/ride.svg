@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 384" width="1280" height="384" role="img" aria-labelledby="title">
+  <title id="title">骑时 · 骑行有时，还车有数。</title>
+  <defs>
+    <clipPath id="frame"><rect width="1280" height="384" rx="32"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1280" height="384" fill="#121714"/>
+    <g fill="none" stroke-width="36" stroke-linecap="round">
+      <path stroke="#39d6a2" d="M490 456 724 222C819 127 808 88 891 5L955-59"/>
+      <path stroke="#48b5ff" d="M575 448 766 257C861 162 850 123 933 40L1037-64"/>
+      <path stroke="#f5c842" d="M658 442 808 292C903 197 892 158 975 75L1140-90"/>
+      <path stroke="#f5c842" d="M1060 430 1318 172"/>
+      <path stroke="#48b5ff" d="M1140 427 1333 234"/>
+      <path stroke="#39d6a2" d="M1220 424 1340 304"/>
+    </g>
+    <g fill="#fff" font-family="PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+      <text x="78" y="154" font-weight="700" font-size="96" letter-spacing="5">骑时</text>
+      <text x="310" y="150" font-weight="600" font-size="26" letter-spacing="4" fill="#a4b2a7">RIDE TIME</text>
+      <text x="80" y="244" font-size="45" font-weight="500">骑行有时，还车有数。</text>
+      <text x="82" y="309" font-size="23" fill="#bcc9c1" letter-spacing="2">独立计时　/　还车提醒　/　扫码骑行</text>
+    </g>
+    <g transform="translate(838 46) scale(2.43)">
+      <rect width="120" height="120" rx="31" fill="white"/>
+      <g fill="none" stroke="black" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16 72 A17 17 0 1 1 50 72 A17 17 0 1 1 16 72 Z"/>
+        <path stroke-width="4.5" d="M33 63 V72 L40 76"/>
+        <path d="M92 55.75 A17 17 0 1 1 70.27 69"/>
+        <path d="M87 72 L73 32 H84 M77 45 L59 66 L48 43 M41.5 43 H54.5"/>
+      </g>
+    </g>
+  </g>
+</svg>

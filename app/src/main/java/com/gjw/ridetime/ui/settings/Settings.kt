@@ -27,7 +27,7 @@ import androidx.compose.ui.res.painterResource
 
 @Composable
 fun Confirm(message: Int, cancel: () -> Unit, accept: () -> Unit) {
-    AlertDialog(onDismissRequest = cancel, text = { Text(stringResource(message)) },
+    AlertDialog(onDismissRequest = cancel, text = { Text(stringResource(message), Modifier.verticalScroll(rememberScrollState())) },
         confirmButton = { TextButton(accept) { Text(stringResource(R.string.ok)) } },
         dismissButton = { TextButton(cancel) { Text(stringResource(R.string.cancel)) } })
 }
@@ -265,7 +265,9 @@ fun Settings(settings: UserSettings, labels: Map<String, Int>, save: (UserSettin
         }
         R.string.auto_warning -> Confirm(dialog, close) { update(settings.copy(launchMode = LaunchMode.AUTO)) }
         R.string.reset -> Confirm(R.string.reset_message, close) { update(UserSettings()) }
-        R.string.help -> AlertDialog(onDismissRequest = close, text = { Text(stringResource(R.string.guide)) },
+        R.string.help -> AlertDialog(onDismissRequest = close,
+            title = { Text(stringResource(R.string.help)) },
+            text = { Text(stringResource(R.string.guide), Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = { TextButton(close) { Text(stringResource(R.string.ok)) } })
     }
 }

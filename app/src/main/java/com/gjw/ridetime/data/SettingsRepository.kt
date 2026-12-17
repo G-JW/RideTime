@@ -35,7 +35,7 @@ data class UserSettings(
     val autoOpenPlatform: Boolean = true,
     val iconFollowsPlatform: Boolean = false,
     val restartOnReturn: Boolean = true,
-    val returnSeconds: Int = 10
+    val returnSeconds: Int = 60
 )
 data class Loaded(val settings: UserSettings = UserSettings(), val invalid: Boolean = false)
 
