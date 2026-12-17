@@ -6,9 +6,9 @@
 
 **Android 8.0 及以上** · 简体中文 · 无需注册 · 不读取订单或定位
 
-[下载 APK 和校验文件](https://github.com/G-JW/RideTime/releases) · [使用说明](#怎么用) · [本地构建](#本地开发)
+[下载 v1.0.0 正式版 APK](https://github.com/G-JW/RideTime/releases/download/v1.0.0/RideTime-v1.0.0.apk) · [SHA-256](https://github.com/G-JW/RideTime/releases/download/v1.0.0/RideTime-v1.0.0.apk.sha256) · [所有版本](https://github.com/G-JW/RideTime/releases) · [使用说明](#怎么用) · [本地构建](#本地开发)
 
-在版本页面展开 **Assets**，选择以 `.apk` 结尾的文件。正式版与早期 Debug 测试版可以共存，设置互不相通。首次安装正式版时，请重新选择常用平台。
+正式版与早期 Debug 测试版可以共存，设置互不相通。首次安装正式版时，请重新选择常用平台。
 
 <details>
 <summary>怎样核对正式包？</summary>
