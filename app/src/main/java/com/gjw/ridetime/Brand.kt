@@ -6,14 +6,15 @@ import android.content.pm.PackageManager
 import androidx.annotation.ColorRes
 
 enum class Brand(val providerId: String, @ColorRes val accent: Int, val launcher: String) {
+    RIDETIME(com.gjw.ridetime.data.LOCAL, android.R.color.white, "com.gjw.ridetime.LauncherActivity"),
     MEITUAN("meituan", R.color.gold, "com.gjw.ridetime.YellowLauncher"),
     HELLO("hellobike", R.color.blue, "com.gjw.ridetime.BlueLauncher"),
     QINGJU("qingju", R.color.green, "com.gjw.ridetime.GreenLauncher");
 
     companion object {
-        const val WHITE = "com.gjw.ridetime.LauncherActivity"
-        val launchers = listOf(WHITE) + entries.map { it.launcher }
-        fun forProvider(id: String) = entries.firstOrNull { it.providerId == id } ?: MEITUAN
+        val WHITE = RIDETIME.launcher
+        val launchers = entries.map { it.launcher }
+        fun forProvider(id: String) = entries.firstOrNull { it.providerId == id } ?: RIDETIME
     }
 
     fun icon(follow: Boolean) = if (follow) launcher else WHITE

@@ -25,6 +25,7 @@ import com.gjw.ridetime.data.*
 import com.gjw.ridetime.platform.*
 import com.gjw.ridetime.ui.about.About
 import com.gjw.ridetime.ui.home.Home
+import com.gjw.ridetime.ui.home.StopwatchHome
 import com.gjw.ridetime.ui.settings.*
 import com.gjw.ridetime.ui.theme.RideTheme
 import com.gjw.ridetime.ride.Stage
@@ -37,12 +38,16 @@ class MainActivity : ComponentActivity() {
     private val providers = ProviderRegistry(external).providers
     private val model by viewModels<RideViewModel> {
         val repository = SettingsRepository(applicationContext.settingsStore, providers.keys.toSet())
-        viewModelFactory { initializer { RideViewModel(repository, createSavedStateHandle()) } }
+        val boot = android.provider.Settings.Global.getInt(contentResolver, android.provider.Settings.Global.BOOT_COUNT, -1)
+        val stopwatch = StopwatchStore(applicationContext.settingsStore, boot)
+        viewModelFactory { initializer { RideViewModel(repository, stopwatch, createSavedStateHandle()) } }
     }
     private val clock by lazy { SystemClockGateway(external, getString(R.string.reminder)) }
 
     private val shortcuts by lazy { DesktopShortcuts(this) }
     private var pending: Job? = null
+    private var stoppedOnHome = false
+    private var checkingClock = false
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -52,8 +57,11 @@ class MainActivity : ComponentActivity() {
     private fun route(request: Intent) {
         val id = request.getStringExtra(EntryActivity.REQUEST) ?: return
         if (!model.guard.consume(id)) return
-        // A launcher tap may deliver a new Intent while returning from the clock.
-        if (request.action == EntryActivity.DESKTOP && model.ride.state.value.stage == Stage.TimerRequestSent) return
+        // A warm launcher tap and a task restore share a single decision in onResume.
+        if (request.action == EntryActivity.DESKTOP &&
+            (stoppedOnHome || model.ride.state.value.stage == Stage.TimerRequestSent)) return
+        model.guard.clearReturn()
+        stoppedOnHome = false
         pending?.cancel()
         model.ride.interrupt()
         model.prompt.value = 0
@@ -76,12 +84,18 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        model.guard.clearReturn()
         model.ride.interrupt()
         super.onDestroy()
     }
 
     override fun onStop() {
         super.onStop()
+        stoppedOnHome = !isChangingConfigurations && model.page.value == Page.Home
+        val interactive = getSystemService(android.os.PowerManager::class.java)?.isInteractive == true
+        if (stoppedOnHome && interactive && !checkingClock && model.prompt.value == 0 && !model.saving.value) {
+            model.guard.leave(SystemClock.elapsedRealtime(), model.ride.state.value.stage)
+        }
         // A clock Activity can temporarily cover us. Do not change launcher components mid-handoff.
         if (isChangingConfigurations || model.ride.state.value.stage.busy) return
         val data = model.loaded.value ?: return
@@ -98,11 +112,12 @@ class MainActivity : ComponentActivity() {
         if (result != Dispatch.Sent) Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 
-    private fun start(settings: UserSettings, confirmed: Boolean = false) {
+    private fun start(settings: UserSettings, confirmed: Boolean = false, returning: Boolean = false) {
+        if (settings.providerId == LOCAL) return
         val state = model.ride.state.value
         if (state.stage.busy || !external.foreground() || model.saving.value) return
         val now = SystemClock.elapsedRealtime()
-        if (!confirmed && (model.guard.recent(now) || state.stage == Stage.UnknownExternalResult ||
+        if (!confirmed && ((!returning && model.guard.recent(now)) || state.stage == Stage.UnknownExternalResult ||
                 state.stage == Stage.ClockDispatchFailed)) {
             model.prompt.value = R.string.repeat
             return
@@ -118,7 +133,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onResume(owner: LifecycleOwner) {
-                model.ride.resume(SystemClock.elapsedRealtime()) { providers.getValue(it) }
+                val now = SystemClock.elapsedRealtime()
+                val data = model.loaded.value
+                val resumeRide = stoppedOnHome && data != null && !data.invalid &&
+                    model.page.value == Page.Home && model.guard.returning(now, data.settings)
+                stoppedOnHome = false
+                checkingClock = false
+                model.guard.clearReturn()
+                model.ride.resume(now) { providers.getValue(it) }
+                if (resumeRide && data != null) start(data.settings, returning = true)
             }
         })
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
@@ -156,7 +179,7 @@ class MainActivity : ComponentActivity() {
             val style = SystemBarStyle.auto(0, 0) { dark }
             enableEdgeToEdge(style, style)
         }
-        val back = { model.go(if (page == Page.About) Page.Settings else Page.Home) }
+        val back = { model.go(if (page == Page.About || page == Page.Advanced) Page.Settings else Page.Home) }
         BackHandler(page != Page.Home, back)
         val brand = Brand.forProvider(settings.providerId)
         LaunchedEffect(Unit) { shortcuts.ensureSettings() }
@@ -172,6 +195,7 @@ class MainActivity : ComponentActivity() {
                 TopAppBar(title = { Text(stringResource(when (page) {
                     Page.Home -> R.string.app_name
                     Page.Settings -> R.string.settings
+                    Page.Advanced -> R.string.advanced
                     Page.About -> R.string.about
                 })) }, navigationIcon = {
                     if (page != Page.Home) IconButton(back) {
@@ -189,16 +213,29 @@ class MainActivity : ComponentActivity() {
                         if (data.invalid) Text(stringResource(R.string.read_error), color = MaterialTheme.colorScheme.error)
                         if (failed) Text(stringResource(R.string.write_error), color = MaterialTheme.colorScheme.error)
                         if (saving) LinearProgressIndicator()
-                        val bike = providers.getValue(settings.providerId)
+                        val bike = providers[settings.providerId]
                         when (page) {
-                            Page.Home -> Home(settings.reminderMinutes, bike.label, displayState,
-                                { start(settings) }, { notifyFailure(clock.show(), R.string.manual_clock) },
+                            Page.Home -> if (bike == null) {
+                                val timer by model.timer.collectAsStateWithLifecycle()
+                                timer?.let { ride ->
+                                    StopwatchHome(ride, saving, {
+                                        model.changeTimer(ride.startedAt != null, SystemClock.elapsedRealtime())
+                                    }) { model.go(Page.Settings) }
+                                }
+                            } else Home(settings.reminderMinutes, bike.label, displayState,
+                                { start(settings) }, {
+                                    val result = clock.show()
+                                    checkingClock = result == Dispatch.Sent
+                                    notifyFailure(result, R.string.manual_clock)
+                                },
                                 {
                                     if (state.sent) model.ride.scan(bike)
                                     else model.prompt.value = R.string.without
                                 }, settings.launchMode, { model.go(Page.Settings) },
                                 { model.save(settings.copy(reminderMinutes = it)) })
-                            Page.Settings -> Settings(settings, providers.mapValues { it.value.label }, model::save) {
+                            Page.Advanced -> AdvancedSettings(settings, model::save)
+                            Page.Settings -> Settings(settings, providers.mapValues { it.value.label }, model::save,
+                                { model.go(Page.Advanced) }) {
                                 model.go(Page.About)
                             }
                             Page.About -> About { url ->

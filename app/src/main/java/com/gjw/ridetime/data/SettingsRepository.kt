@@ -20,6 +20,7 @@ val Context.settingsStore by preferencesDataStore(
 
 enum class LaunchMode { MANUAL, AUTO }
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
+const val LOCAL = "ridetime"
 const val DEFAULT_SCAN_DELAY_MS = 1000
 const val SCAN_STEP_MS = 100
 const val MAX_SCAN_DELAY_MS = 5000
@@ -27,12 +28,14 @@ fun validScanDelay(ms: Int) = ms in SCAN_STEP_MS..MAX_SCAN_DELAY_MS && ms % SCAN
 
 data class UserSettings(
     val reminderMinutes: Int = 50,
-    val providerId: String = "meituan",
+    val providerId: String = LOCAL,
     val launchMode: LaunchMode = LaunchMode.MANUAL,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val scanDelayMs: Int = DEFAULT_SCAN_DELAY_MS,
     val autoOpenPlatform: Boolean = true,
-    val iconFollowsPlatform: Boolean = false
+    val iconFollowsPlatform: Boolean = false,
+    val restartOnReturn: Boolean = true,
+    val returnSeconds: Int = 10
 )
 data class Loaded(val settings: UserSettings = UserSettings(), val invalid: Boolean = false)
 
@@ -40,6 +43,8 @@ fun parseMinutes(value: String): Int? =
     value.takeIf { it.all { c -> c in '0'..'9' } }?.toIntOrNull()?.takeIf { it in 1..180 }
 
 class SettingsRepository(private val store: DataStore<Preferences>, private val providers: Set<String>) {
+    private val restart = booleanPreferencesKey("restart_on_return")
+    private val interval = intPreferencesKey("return_seconds")
     private val minutes = intPreferencesKey("reminder_minutes")
     private val iconFollow = booleanPreferencesKey("icon_follows_platform")
     private val autoOpen = booleanPreferencesKey("auto_open_platform")
@@ -47,6 +52,9 @@ class SettingsRepository(private val store: DataStore<Preferences>, private val 
     private val provider = stringPreferencesKey("provider_id")
     private val revision = MutableStateFlow(0)
     private val theme = stringPreferencesKey("theme_mode")
+
+    private fun valid(s: UserSettings) = (s.providerId == LOCAL || s.providerId in providers) &&
+        s.returnSeconds in 1..3600 && s.reminderMinutes in 1..180 && validScanDelay(s.scanDelayMs)
 
     fun decode(p: Preferences): Loaded = try {
         val defaults = UserSettings()
@@ -57,10 +65,11 @@ class SettingsRepository(private val store: DataStore<Preferences>, private val 
             ThemeMode.valueOf(p[theme] ?: defaults.themeMode.name),
             p[scanDelay] ?: DEFAULT_SCAN_DELAY_MS,
             p[autoOpen] ?: defaults.autoOpenPlatform,
-            p[iconFollow] ?: defaults.iconFollowsPlatform
+            p[iconFollow] ?: defaults.iconFollowsPlatform,
+            p[restart] ?: defaults.restartOnReturn,
+            p[interval] ?: defaults.returnSeconds
         )
-        if (settings.providerId in providers && settings.reminderMinutes in 1..180 &&
-            validScanDelay(settings.scanDelayMs)) Loaded(settings)
+        if (valid(settings)) Loaded(settings)
         else Loaded(invalid = true)
     } catch (_: IllegalArgumentException) {
         Loaded(invalid = true)
@@ -78,9 +87,10 @@ class SettingsRepository(private val store: DataStore<Preferences>, private val 
     }
 
     suspend fun save(settings: UserSettings) {
-        require(settings.reminderMinutes in 1..180 && settings.providerId in providers)
-        require(validScanDelay(settings.scanDelayMs))
+        require(valid(settings))
         store.edit {
+            it[restart] = settings.restartOnReturn
+            it[interval] = settings.returnSeconds
             it[iconFollow] = settings.iconFollowsPlatform
             it[autoOpen] = settings.autoOpenPlatform
             it[scanDelay] = settings.scanDelayMs

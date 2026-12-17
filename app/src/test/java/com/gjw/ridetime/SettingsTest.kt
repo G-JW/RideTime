@@ -16,6 +16,23 @@ class SettingsTest {
     @get:Rule val temp = TemporaryFolder()
     private val providers = setOf("meituan", "hellobike", "qingju")
 
+    @Test fun stopwatchSurvivesReopenAndKeepsOnlyOneResult() = runTest {
+        val file = temp.root.resolve("ride.preferences_pb")
+        val store = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
+        val timer = StopwatchStore(store, 2)
+        assertEquals(Stopwatch(), timer.state.first())
+        timer.begin(100)
+        timer.begin(200)
+        val reopened = StopwatchStore(store, 2)
+        assertEquals(3_661_000L, reopened.state.first().elapsed(3_661_100))
+        assertEquals(Stopwatch(), StopwatchStore(store, 3).state.first())
+        reopened.finish(3_661_100)
+        reopened.finish(4_000_000)
+        assertEquals(Stopwatch(result = 3_661_000), timer.state.first())
+        reopened.begin(5_000_000)
+        assertEquals(Stopwatch(startedAt = 5_000_000), timer.state.first())
+    }
+
     @Test fun minutes() {
         for (n in listOf(1, 50, 180)) assertEquals(n, parseMinutes(n.toString()))
         for (s in listOf("0", "181", "-1", "2.0", "", "999999999999", "+1", " 5")) assertNull(parseMinutes(s))
@@ -28,7 +45,7 @@ class SettingsTest {
         val job = SupervisorJob()
         val first = open(CoroutineScope(job + Dispatchers.IO))
         val custom = UserSettings(1, providerId = "hellobike", launchMode = LaunchMode.AUTO, themeMode = ThemeMode.DARK,
-            scanDelayMs = 1700, autoOpenPlatform = false, iconFollowsPlatform = true)
+            scanDelayMs = 1700, autoOpenPlatform = false, iconFollowsPlatform = true, restartOnReturn = false, returnSeconds = 60)
         try {
             assertEquals(Loaded(), first.data.first())
             first.save(custom)
@@ -47,6 +64,19 @@ class SettingsTest {
         override val data = flow<Preferences> { throw IOException() }
         override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences = throw IOException()
     }, providers)
+
+    @Test fun freshInstallAndUpgrade() {
+        val fresh = broken.decode(emptyPreferences()).settings
+        assertEquals(LOCAL, fresh.providerId)
+        assertEquals(50, fresh.reminderMinutes)
+        val old = broken.decode(preferencesOf(stringPreferencesKey("provider_id") to "meituan")).settings
+        assertEquals("meituan", old.providerId)
+        assertTrue(old.restartOnReturn)
+        assertEquals(10, old.returnSeconds)
+        for (n in listOf(0, 3601)) {
+            assertTrue(broken.decode(preferencesOf(intPreferencesKey("return_seconds") to n)).invalid)
+        }
+    }
 
     @Test fun delayMigrationAndBounds() {
         val key = intPreferencesKey("scan_delay_ms")

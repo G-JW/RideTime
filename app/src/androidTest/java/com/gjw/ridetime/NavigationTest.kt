@@ -31,9 +31,11 @@ class NavigationTest {
         ui.waitUntil(5000) { ui.onAllNodesWithContentDescription("应用设置").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText("开始骑行").assertExists()
         ui.onNodeWithContentDescription("应用设置").performClick()
+        ui.onNodeWithText("高级设置").performScrollTo().performClick()
         ui.onNodeWithText("提醒时间").assertExists()
         ui.activityRule.scenario.recreate()
         ui.waitUntil(5000) { ui.onAllNodesWithText("提醒时间").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithContentDescription("返回").performClick()
         ui.onNodeWithContentDescription("返回").performClick()
         ui.onNodeWithText("开始骑行").assertIsEnabled()
     }

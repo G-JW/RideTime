@@ -27,6 +27,6 @@ class BrandTest {
         assertEquals(Brand.HELLO, blue)
         assertNotEquals(yellow.accent, blue.accent)
         assertNotEquals(yellow.launcher, blue.launcher)
-        assertEquals(yellow, Brand.forProvider("unknown"))
+        assertEquals(Brand.RIDETIME, Brand.forProvider("unknown"))
     }
 }

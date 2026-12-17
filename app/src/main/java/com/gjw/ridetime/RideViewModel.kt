@@ -7,9 +7,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
-enum class Page { Home, Settings, About }
+enum class Page { Home, Settings, Advanced, About }
 
-class RideViewModel(private val repository: SettingsRepository, private val handle: SavedStateHandle) : ViewModel() {
+class RideViewModel(private val repository: SettingsRepository, private val stopwatch: StopwatchStore, private val handle: SavedStateHandle) : ViewModel() {
     val page = handle.getStateFlow("page", Page.Home)
     fun go(next: Page) { handle["page"] = next }
     val guard = LaunchGuard(handle)
@@ -26,12 +26,20 @@ class RideViewModel(private val repository: SettingsRepository, private val hand
     val writeError = MutableStateFlow(false)
     val saving = MutableStateFlow(false)
 
-    fun save(value: UserSettings) {
+    val timer = stopwatch.state.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun changeTimer(running: Boolean, now: Long) = write {
+        if (running) stopwatch.finish(now) else stopwatch.begin(now)
+    }
+
+    fun save(value: UserSettings) = write { repository.save(value) }
+
+    private fun write(action: suspend () -> Unit) {
         if (saving.value) return
         saving.value = true
         viewModelScope.launch {
             try {
-                repository.save(value)
+                action()
                 writeError.value = false
             } catch (e: CancellationException) {
                 throw e

@@ -143,60 +143,113 @@ private fun DelayPicker(initial: Int, close: () -> Unit, save: (Int) -> Unit) {
 }
 
 @Composable
-fun Settings(settings: UserSettings, labels: Map<String, Int>, save: (UserSettings) -> Unit, about: () -> Unit) {
+private fun Toggle(title: Int, hint: Int, icon: Int, checked: Boolean, save: (Boolean) -> Unit) {
+    ListItem(headlineContent = { Text(stringResource(title)) },
+        supportingContent = { Text(stringResource(hint)) },
+        leadingContent = { Badge(icon) },
+        trailingContent = { Switch(checked, onCheckedChange = null) },
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        modifier = Modifier.toggleable(checked, role = Role.Switch, onValueChange = save))
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun IntervalPicker(initial: Int, close: () -> Unit, save: (Int) -> Unit) {
+    var input by rememberSaveable { mutableStateOf(initial.toString()) }
+    val seconds = input.toIntOrNull()?.takeIf { it in 1..3600 }
+    AlertDialog(onDismissRequest = close, title = { Text(stringResource(R.string.interval)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(input, { input = it }, singleLine = true,
+                    label = { Text(stringResource(R.string.interval_range)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    isError = seconds == null)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (n in listOf(5, 10, 30, 60, 300)) {
+                        FilterChip(seconds == n, { input = n.toString() },
+                            label = { Text(stringResource(R.string.seconds, n)) })
+                    }
+                }
+            }
+        }, confirmButton = {
+            TextButton({ seconds?.let(save) }, enabled = seconds != null) { Text(stringResource(R.string.ok)) }
+        }, dismissButton = { TextButton(close) { Text(stringResource(R.string.cancel)) } })
+}
+
+@Composable
+fun AdvancedSettings(settings: UserSettings, save: (UserSettings) -> Unit) {
     var dialog by rememberSaveable { mutableIntStateOf(0) }
     val close = { dialog = 0 }
     fun update(value: UserSettings) {
         close()
         save(value)
     }
-    val themes = mapOf(ThemeMode.SYSTEM to R.string.system, ThemeMode.LIGHT to R.string.light, ThemeMode.DARK to R.string.dark)
-    val modes = mapOf(LaunchMode.MANUAL to R.string.manual, LaunchMode.AUTO to R.string.auto)
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.padding(16.dp, 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Group {
-            Item(R.string.platform, R.drawable.mark, stringResource(labels.getValue(settings.providerId))) {
-                dialog = R.string.platform
-            }
-            HorizontalDivider(Modifier.padding(start = 74.dp, end = 16.dp))
             Item(R.string.duration, R.drawable.ic_time, stringResource(R.string.minutes, settings.reminderMinutes)) {
                 dialog = R.string.duration
             }
-        }
-        Group {
-            Item(R.string.launch, R.drawable.ic_play, stringResource(modes.getValue(settings.launchMode))) {
-                dialog = R.string.launch
-            }
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.auto_open)) },
-                supportingContent = {
-                    Text(stringResource(if (settings.autoOpenPlatform) R.string.auto_open_on else R.string.auto_open_off))
-                },
-                leadingContent = { Badge(R.drawable.mark) },
-                trailingContent = { Switch(checked = settings.autoOpenPlatform, onCheckedChange = null) },
-                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                modifier = Modifier.toggleable(settings.autoOpenPlatform, role = Role.Switch) {
-                    save(settings.copy(autoOpenPlatform = it))
-                }
-            )
             if (settings.autoOpenPlatform) {
                 Item(R.string.scan_delay, R.drawable.ic_delay, seconds(settings.scanDelayMs)) {
                     dialog = R.string.scan_delay
                 }
             }
+        }
+        Group {
+            Toggle(R.string.return_auto, R.string.return_hint, R.drawable.ic_reset, settings.restartOnReturn) {
+                save(settings.copy(restartOnReturn = it))
+            }
+            if (settings.restartOnReturn) {
+                Item(R.string.interval, R.drawable.ic_time, stringResource(R.string.seconds, settings.returnSeconds)) {
+                    dialog = R.string.interval
+                }
+            }
+        }
+    }
+    when (dialog) {
+        R.string.duration -> DurationPicker(settings.reminderMinutes, close) { update(settings.copy(reminderMinutes = it)) }
+        R.string.scan_delay -> DelayPicker(settings.scanDelayMs, close) { update(settings.copy(scanDelayMs = it)) }
+        R.string.interval -> IntervalPicker(settings.returnSeconds, close) { update(settings.copy(returnSeconds = it)) }
+    }
+}
+
+@Composable
+fun Settings(settings: UserSettings, labels: Map<String, Int>, save: (UserSettings) -> Unit, advanced: () -> Unit, about: () -> Unit) {
+    var dialog by rememberSaveable { mutableIntStateOf(0) }
+    val close = { dialog = 0 }
+    fun update(value: UserSettings) {
+        close()
+        save(value)
+    }
+    val platforms = mapOf(LOCAL to R.string.app_name) + labels
+    val themes = mapOf(ThemeMode.SYSTEM to R.string.system, ThemeMode.LIGHT to R.string.light, ThemeMode.DARK to R.string.dark)
+    val modes = mapOf(LaunchMode.MANUAL to R.string.manual, LaunchMode.AUTO to R.string.auto)
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Group {
+            Item(R.string.platform, R.drawable.mark, stringResource(platforms.getValue(settings.providerId))) {
+                dialog = R.string.platform
+            }
+        }
+        if (settings.providerId == LOCAL) {
+            Text(stringResource(R.string.local_settings), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 12.dp))
+        }
+        Group {
+            Item(R.string.launch, R.drawable.ic_play, stringResource(modes.getValue(settings.launchMode))) {
+                dialog = R.string.launch
+            }
+            Toggle(R.string.auto_open, if (settings.autoOpenPlatform) R.string.auto_open_on else R.string.auto_open_off,
+                R.drawable.mark, settings.autoOpenPlatform) { save(settings.copy(autoOpenPlatform = it)) }
+            Item(R.string.advanced, R.drawable.ic_delay, stringResource(R.string.advanced_hint), advanced)
+        }
+        Group {
             Item(R.string.appearance, R.drawable.ic_moon, stringResource(themes.getValue(settings.themeMode))) {
                 dialog = R.string.appearance
             }
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.icon_follow)) },
-                supportingContent = { Text(stringResource(R.string.icon_hint)) },
-                leadingContent = { Badge(R.drawable.mark) },
-                trailingContent = { Switch(checked = settings.iconFollowsPlatform, onCheckedChange = null) },
-                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                modifier = Modifier.toggleable(settings.iconFollowsPlatform, role = Role.Switch) {
-                    save(settings.copy(iconFollowsPlatform = it))
-                }
-            )
+            Toggle(R.string.icon_follow, R.string.icon_hint, R.drawable.mark, settings.iconFollowsPlatform) {
+                save(settings.copy(iconFollowsPlatform = it))
+            }
         }
         Group {
             Item(R.string.help, R.drawable.ic_book) { dialog = R.string.help }
@@ -205,10 +258,8 @@ fun Settings(settings: UserSettings, labels: Map<String, Int>, save: (UserSettin
         }
     }
     when (dialog) {
-        R.string.platform -> Choices(dialog, labels, settings.providerId, close) { update(settings.copy(providerId = it)) }
-        R.string.duration -> DurationPicker(settings.reminderMinutes, close) { update(settings.copy(reminderMinutes = it)) }
+        R.string.platform -> Choices(dialog, platforms, settings.providerId, close) { update(settings.copy(providerId = it)) }
         R.string.appearance -> Choices(dialog, themes, settings.themeMode, close) { update(settings.copy(themeMode = it)) }
-        R.string.scan_delay -> DelayPicker(settings.scanDelayMs, close) { update(settings.copy(scanDelayMs = it)) }
         R.string.launch -> Choices(dialog, modes, settings.launchMode, close) {
             if (it == LaunchMode.AUTO) dialog = R.string.auto_warning else update(settings.copy(launchMode = it))
         }

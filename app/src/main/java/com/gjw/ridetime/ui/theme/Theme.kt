@@ -15,7 +15,7 @@ import com.gjw.ridetime.Brand
 import com.gjw.ridetime.R
 
 @Composable
-fun RideTheme(isDark: Boolean, brand: Brand = Brand.MEITUAN, content: @Composable () -> Unit) {
+fun RideTheme(isDark: Boolean, brand: Brand = Brand.RIDETIME, content: @Composable () -> Unit) {
     val accent = colorResource(brand.accent)
     val ink = Color(0xFF151510)
     val base = if (isDark) Color(0xFF0E0F0E) else Color(0xFFF7F7F5)
@@ -28,10 +28,11 @@ fun RideTheme(isDark: Boolean, brand: Brand = Brand.MEITUAN, content: @Composabl
         background = base, onBackground = text, surface = base, onSurface = text,
         surfaceContainer = surface, surfaceContainerHigh = surface,
         surfaceVariant = surface, onSurfaceVariant = muted,
-        primaryContainer = accent, onPrimaryContainer = ink,
+        primaryContainer = if (brand == Brand.RIDETIME && !isDark) ink else accent,
+        onPrimaryContainer = if (brand == Brand.RIDETIME && !isDark) Color.White else ink,
         secondaryContainer = lerp(surface, accent, if (isDark) .19f else .30f),
         onSecondaryContainer = primary, outlineVariant = text.copy(alpha = .14f),
-        surfaceTint = primary
+        tertiaryContainer = accent, surfaceTint = primary
     )
     MaterialTheme(colorScheme = colors, content = content)
 }
@@ -47,7 +48,7 @@ fun Group(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 fun Badge(icon: Int) {
     val bike = icon == R.drawable.mark
-    Surface(shape = CircleShape, color = if (bike) MaterialTheme.colorScheme.primaryContainer
+    Surface(shape = CircleShape, color = if (bike) MaterialTheme.colorScheme.tertiaryContainer
         else MaterialTheme.colorScheme.secondaryContainer) {
         Icon(painterResource(icon), null, Modifier.size(42.dp).padding(if (bike) 0.dp else 10.dp),
             tint = if (bike) Color.Black else MaterialTheme.colorScheme.primary)
