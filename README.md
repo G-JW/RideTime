@@ -10,6 +10,16 @@
 
 在版本页面展开 **Assets**，选择以 `.apk` 结尾的文件。正式版与早期 Debug 测试版可以共存，设置互不相通。首次安装正式版时，请重新选择常用平台。
 
+<details>
+<summary>怎样核对正式包？</summary>
+
+下载同一版本的 APK 和 `.sha256` 文件，在下载目录运行 `shasum -a 256 -c RideTime-v1.0.0.apk.sha256`。如已安装 Android Build Tools，可用 `apksigner verify --print-certs RideTime-v1.0.0.apk` 核对正式签名。
+
+- 包名为 `com.gjw.ridetime`
+- 签名证书 SHA-256 为 `b3df04629885d93684fcf53a29f057c04c644625be194d21bda8da7d653089ce`
+
+</details>
+
 ## 怎么用
 
 ### 只记录骑行时长
@@ -80,7 +90,7 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
 
 ## 正式签名和发布（仅限所有者）
 
-项目所有者可在已配置本地工具链的 Mac 上审阅并交互运行 [首次签名脚本](scripts/setup-release.sh)。脚本在仓库外创建或复用长期密钥，在本地构建验签，并在所有者确认后将配置写入仅允许 `v*` 标签的 GitHub `release` 环境。请分开备份密钥和密码。**切勿在 CI 中运行此脚本。**
+项目所有者可在已配置本地工具链的 Mac 上审阅并交互运行 [首次签名脚本](scripts/setup-release.sh)。脚本在仓库外创建或复用长期密钥，在本地构建验签，并在所有者确认后将配置写入仅允许 `v*` 标签的 GitHub `release` 环境。已有密钥时，也可运行 `bash scripts/setup-release.sh --mac-dialog`，在 Mac 弹窗中输入密码并确认上传。请分开备份密钥和密码。**切勿在 CI 中运行此脚本。**
 
 也可按以下步骤手动配置。
 
