@@ -16,8 +16,7 @@ class RideViewModel(private val repository: SettingsRepository, private val stop
     val ride = RideCoordinator(
         if (handle.get<Boolean>("attempted") == true) LaunchState(Stage.UnknownExternalResult) else LaunchState()
     )
-    fun markAttempt(now: Long) {
-        guard.started(now)
+    fun markAttempt() {
         handle["attempted"] = true
     }
 

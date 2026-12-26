@@ -27,12 +27,12 @@ class LaunchGuard(private val handle: SavedStateHandle) {
         return true
     }
 
-    fun recent(now: Long): Boolean {
-        val last = handle.get<Long>("started") ?: return false
-        return now - last in 0 until 10_000L
-    }
+    // Only coalesce physical double taps. The coordinator guards the full async handoff.
+    private var lastStart: Long? = null
 
-    fun started(now: Long) {
-        handle["started"] = now
+    fun acceptStart(now: Long): Boolean {
+        if (lastStart?.let { now - it in 0L until 500L } == true) return false
+        lastStart = now
+        return true
     }
 }

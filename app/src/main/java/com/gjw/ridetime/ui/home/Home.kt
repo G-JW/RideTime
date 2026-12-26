@@ -74,18 +74,15 @@ fun Home(
                 }
             }
         }
-        if (state.stage != Stage.Idle) Group {
+        if (state.stage != Stage.Idle && !state.stage.busy) Group {
             Column(Modifier.padding(20.dp, 14.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Status(state, provider, label)
-                if (!state.stage.busy) {
-                    OutlinedButton(showClock) { Text(stringResource(R.string.show_clock)) }
-                    if (manual) {
-                        TextButton(start) { Text(stringResource(R.string.new_timer)) }
-                    } else FilledTonalButton(scan) {
-                        Text(stringResource(if (state.stage == Stage.ScannerDispatchFailed) R.string.retry else R.string.continue_scan, provider))
-                    }
-                    if (state.sent) Text(stringResource(R.string.check_cancel), color = colors.onSurfaceVariant)
+                OutlinedButton(showClock, Modifier.fillMaxWidth()) { Text(stringResource(R.string.show_clock)) }
+                if (manual) {
+                    TextButton(start) { Text(stringResource(R.string.new_timer)) }
+                } else FilledTonalButton(scan, Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.continue_scan, provider))
                 }
             }
         }
@@ -94,7 +91,6 @@ fun Home(
 
 @Composable
 private fun Status(state: LaunchState, provider: String, label: Int) {
-    if (state.sent) Text(stringResource(R.string.sent))
     val message = when (state.stage) {
         Stage.Idle -> R.string.idle
         Stage.DispatchingTimer -> R.string.sending
@@ -104,10 +100,10 @@ private fun Status(state: LaunchState, provider: String, label: Int) {
         Stage.ClockUnavailable -> R.string.missing_clock
         Stage.ClockDispatchFailed -> R.string.failed_clock
         Stage.ScannerDispatchFailed -> R.string.failed_scan
-        Stage.AwaitingManualOpen -> R.string.manual_open_ready
+        Stage.AwaitingManualOpen -> return
         Stage.RequiresForeground -> R.string.foreground
         Stage.UnknownExternalResult -> R.string.unknown
-        Stage.Attempted -> if (label == R.string.hello) R.string.alipay_attempt else R.string.attempted
+        Stage.Attempted -> return
         Stage.Home -> if (label == R.string.qingju) R.string.didi_home else R.string.home_fallback
     }
     if (state.stage == Stage.ClockUnavailable || state.stage == Stage.ClockDispatchFailed) {

@@ -39,6 +39,19 @@ class RideTest {
     }
     private suspend fun start() = ride.start(50, clock, bike) { true }
 
+    @Test fun explicitStartAfterFailureOrProcessRestoreAlwaysUsesCurrentDuration() = runTest {
+        val restored = RideCoordinator(LaunchState(Stage.UnknownExternalResult))
+        result = Dispatch.Denied
+        restored.start(50, clock, bike) { true }
+        result = Dispatch.Sent
+        restored.start(35, clock, bike) { true }
+        assertEquals(35, restored.state.value.minutes)
+        restored.start(15, clock, bike) { true }
+        assertEquals(15, restored.state.value.minutes)
+        assertEquals(3, requests)
+        assertEquals(2, scans)
+    }
+
     @Test fun defaultWaitAndDoubleTap() = runTest {
         launch { start() }
         advanceTimeBy(999)

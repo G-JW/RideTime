@@ -112,17 +112,13 @@ class MainActivity : ComponentActivity() {
         if (result != Dispatch.Sent) Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 
-    private fun start(settings: UserSettings, confirmed: Boolean = false, returning: Boolean = false) {
+    private fun start(settings: UserSettings) {
         if (settings.providerId == LOCAL) return
         val state = model.ride.state.value
         if (state.stage.busy || !external.foreground() || model.saving.value) return
         val now = SystemClock.elapsedRealtime()
-        if (!confirmed && ((!returning && model.guard.recent(now)) || state.stage == Stage.UnknownExternalResult ||
-                state.stage == Stage.ClockDispatchFailed)) {
-            model.prompt.value = R.string.repeat
-            return
-        }
-        model.markAttempt(now)
+        if (!model.guard.acceptStart(now)) return
+        model.markAttempt()
         lifecycleScope.launch {
             model.ride.start(settings.reminderMinutes, clock, providers.getValue(settings.providerId),
                 settings.scanDelayMs, settings.autoOpenPlatform, external::foreground)
@@ -141,7 +137,7 @@ class MainActivity : ComponentActivity() {
                 checkingClock = false
                 model.guard.clearReturn()
                 model.ride.resume(now) { providers.getValue(it) }
-                if (resumeRide && data != null) start(data.settings, returning = true)
+                if (resumeRide && data != null) start(data.settings)
             }
         })
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
@@ -187,8 +183,7 @@ class MainActivity : ComponentActivity() {
             if (prompt != 0 && page == Page.Home) {
                 Confirm(prompt, { model.prompt.value = 0 }) {
                     model.prompt.value = 0
-                    if (prompt == R.string.repeat) start(settings, confirmed = true)
-                    else model.ride.scan(providers.getValue(settings.providerId))
+                    model.ride.scan(providers.getValue(settings.providerId))
                 }
             }
             Scaffold(topBar = {

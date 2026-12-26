@@ -53,11 +53,11 @@ class LaunchGuardTest {
         assertFalse(guard.consume(""))
     }
 
-    @Test fun shortWindowRequiresExplicitConfirmation() {
+    @Test fun doubleTapsAreIgnoredButNewRidesNeverNeedConfirmation() {
         val guard = LaunchGuard(SavedStateHandle())
-        assertFalse(guard.recent(50))
-        guard.started(50)
-        assertTrue(guard.recent(10049))
-        assertFalse(guard.recent(10050))
+        assertTrue(guard.acceptStart(50))
+        assertFalse(guard.acceptStart(549))
+        assertTrue(guard.acceptStart(550))
+        assertTrue(guard.acceptStart(1000_000))
     }
 }
