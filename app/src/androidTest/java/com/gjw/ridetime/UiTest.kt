@@ -26,7 +26,7 @@ class UiTest {
             RideTheme(settings.themeMode == ThemeMode.DARK) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     if (advanced) AdvancedSettings(settings) { settings = it }
-                    else Settings(settings, Platform.entries.associate { it.id to it.label }, { settings = it }, { advanced = true }) {}
+                    else Settings(settings, Platform.entries.associate { it.id to it.label }, { settings = it }, { advanced = true }, {}) {}
                 }
             }
         }
@@ -96,6 +96,21 @@ class UiTest {
         ui.onNodeWithText("01:01:01").assertExists()
         ui.onNodeWithText("开始下一次骑行").assertIsEnabled()
         ui.onNodeWithText("切换单车平台").assertExists()
+    }
+
+    @Test fun successfulHandoffOnlyShowsActionsAndAllowsAnotherRide() {
+        var starts = 0
+        var scans = 0
+        ui.setContent {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Home(50, R.string.meituan, LaunchState(Stage.Attempted, sent = true),
+                    { starts++ }, {}, { scans++ }, LaunchMode.MANUAL, {}, {})
+            }
+        }
+        ui.onNodeWithText("查看系统倒计时").assertExists()
+        ui.onNodeWithText("继续打开美团单车").performScrollTo().performClick()
+        ui.onNodeWithText("开始骑行").performScrollTo().performClick()
+        ui.runOnIdle { assertEquals(1, starts); assertEquals(1, scans) }
     }
 
     @Test fun manualOpenButtonOnlyScans() {

@@ -1,6 +1,6 @@
 # Ride Time（骑时）开发计划
 
-> 文档版本：1.0 | 日期：2026-12-18 | 目标版本：v1.0.0
+> 文档版本：1.0 | 日期：2026-12-18 | 目标版本：v1.1.0
 > 状态：v1.0.0 已正式发布，实际进度见第 13 节。本文件是项目唯一的开发计划与验收依据，供 Codex 在仓库根目录直接执行。
 
 ## 0. Codex 执行约定
@@ -38,7 +38,7 @@ Ride Time 是一款轻量级 Android 共享单车启动与还车提醒工具。�
 | 仓库 / 工程名 | RideTime |
 | applicationId / namespace | `com.gjw.ridetime`（正式首发前确认；发布后保持稳定） |
 | debug applicationId | `com.gjw.ridetime.debug` |
-| 版本 | `versionName=1.0.0`、`versionCode=8` |
+| 版本 | `versionName=1.1.0`、`versionCode=9` |
 | minSdk | 26（Android 8.0） |
 | compileSdk / targetSdk | 初始化时选择已安装、官方支持的稳定版本，并固定具体整数；不得使用预览版 |
 | 默认提醒 | 50 分钟；整数 1–180 分钟 |
@@ -385,7 +385,7 @@ adb devices
 ### 7.2 应用标识、版本和产物
 
 - 正式包 `com.gjw.ridetime`；debug 添加 `.debug`，应用显示名为 `骑时`，与 release 并存。快捷菜单需分别验证。
-- 首版 `versionName=1.0.0`、`versionCode=8`，后续每次正式发布严格增加 versionCode。以仓库内唯一版本来源为准，Git tag `vX.Y.Z` 必须与 versionName 一致。
+- 当前 `versionName=1.1.0`、`versionCode=9`，后续每次正式发布严格增加 versionCode。以仓库内唯一版本来源为准，Git tag `vX.Y.Z` 必须与 versionName 一致。
 - Debug 自动使用本地 debug key，不依赖正式密钥。Release 必须使用项目长期持有的同一签名密钥；不把未签名产物或 debug 签名产物作为正式版本发布。
 - GitHub Release 附件命名 `RideTime-v1.0.0.apk`、`RideTime-v1.0.0.apk.sha256`。不做 AAB / Play App Signing。
 
@@ -730,6 +730,9 @@ GitHub Actions 完成签名、验签与 Release 发布。下载 APK 后检查 ch
 ### v1.1.0 迭代 · 骑行与更新
 
 - [x] 长按菜单改白底，删除已有倒计时确认，简化操作卡片与说明。系统时钟未提供可追踪的计时 URI，固定提醒标签、只发一次 SET_TIMER，由时钟决定复用；绝不清空用户计时。
-- [ ] 手动检查、下载、验签、引导安装，正式版和 Debug 分流。
+- [x] 手动检查、下载、验签、引导安装，正式版和 Debug 分流。
 - [ ] 用户版 README，迁移技术文档，补充更新日志。
 - [ ] 构建、测试、发布及回下载验证。
+
+- [x] 38 项 JVM、14 项 Android 15 模拟器测试通过，双变体离线 Lint 各 0 错误、4 警告。修正快捷菜单跳转过程中暂时没有 Compose 节点导致的测试竞态。
+- [x] 匿名 GitHub API 遭遇限流，实测公开 Releases Atom 可读取两种标签。隔离构建含更新模块的 Debug 7 测试副本，按公开发布记录展示版本和说明、下载真实 Debug 8、校验并进入授权页。模拟器确认授权后系统安装成功，版本变为 8。测试后恢复模拟器的安装来源权限。未把测试副本作为产物发布。

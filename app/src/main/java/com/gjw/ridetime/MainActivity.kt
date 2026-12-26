@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private val updates by viewModels<com.gjw.ridetime.update.Updates>()
     private val external = External(this)
     private val providers = ProviderRegistry(external).providers
     private val model by viewModels<RideViewModel> {
@@ -63,6 +64,7 @@ class MainActivity : ComponentActivity() {
         model.guard.clearReturn()
         stoppedOnHome = false
         pending?.cancel()
+        updates.close()
         model.ride.interrupt()
         model.prompt.value = 0
         model.go(if (request.action == EntryActivity.SETTINGS) Page.Settings else Page.Home)
@@ -137,7 +139,7 @@ class MainActivity : ComponentActivity() {
                 checkingClock = false
                 model.guard.clearReturn()
                 model.ride.resume(now) { providers.getValue(it) }
-                if (resumeRide && data != null) start(data.settings)
+                if (resumeRide) start(data.settings)
             }
         })
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
@@ -180,6 +182,7 @@ class MainActivity : ComponentActivity() {
         val brand = Brand.forProvider(settings.providerId)
         LaunchedEffect(Unit) { shortcuts.ensureSettings() }
         RideTheme(dark, brand) {
+            UpdateDialog(updates)
             if (prompt != 0 && page == Page.Home) {
                 Confirm(prompt, { model.prompt.value = 0 }) {
                     model.prompt.value = 0
@@ -230,7 +233,7 @@ class MainActivity : ComponentActivity() {
                                 { model.save(settings.copy(reminderMinutes = it)) })
                             Page.Advanced -> AdvancedSettings(settings, model::save)
                             Page.Settings -> Settings(settings, providers.mapValues { it.value.label }, model::save,
-                                { model.go(Page.Advanced) }) {
+                                { model.go(Page.Advanced) }, updates::check) {
                                 model.go(Page.About)
                             }
                             Page.About -> About { url ->

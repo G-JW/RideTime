@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.gjw.ridetime.R
+import com.gjw.ridetime.BuildConfig
 import com.gjw.ridetime.data.*
 import com.gjw.ridetime.ui.theme.*
 import androidx.compose.ui.res.painterResource
@@ -214,7 +215,7 @@ fun AdvancedSettings(settings: UserSettings, save: (UserSettings) -> Unit) {
 }
 
 @Composable
-fun Settings(settings: UserSettings, labels: Map<String, Int>, save: (UserSettings) -> Unit, advanced: () -> Unit, about: () -> Unit) {
+fun Settings(settings: UserSettings, labels: Map<String, Int>, save: (UserSettings) -> Unit, advanced: () -> Unit, checkUpdate: () -> Unit, about: () -> Unit) {
     var dialog by rememberSaveable { mutableIntStateOf(0) }
     val close = { dialog = 0 }
     fun update(value: UserSettings) {
@@ -253,6 +254,8 @@ fun Settings(settings: UserSettings, labels: Map<String, Int>, save: (UserSettin
         }
         Group {
             Item(R.string.help, R.drawable.ic_book) { dialog = R.string.help }
+            val version = versionLabel(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE.takeIf { BuildConfig.DEBUG })
+            Item(R.string.check_update, R.drawable.ic_update, stringResource(R.string.installed_version, version), checkUpdate)
             Item(R.string.about, R.drawable.ic_info, click = about)
             Item(R.string.reset, R.drawable.ic_reset) { dialog = R.string.reset }
         }

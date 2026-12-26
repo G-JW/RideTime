@@ -22,19 +22,19 @@ class NavigationTest {
         assertEquals(EntryActivity::class.java.name, settings.component?.className)
         // The shortcut action wins even if a caller supplies a forged desktop event.
         activity.startActivity(Intent(settings).setFlags(0).putExtra(EntryActivity.DESKTOP, true))
-        ui.waitUntil(5000) { ui.onAllNodesWithText("启动模式").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(5000) { ui.onAllNodesWithText("启动模式").fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
         ui.onNodeWithText("添加设置到桌面").assertDoesNotExist()
         ui.onNodeWithText("开始骑行").assertDoesNotExist()
     }
 
     @Test fun safeHomeAndSettingsSurviveRecreation() {
-        ui.waitUntil(5000) { ui.onAllNodesWithContentDescription("应用设置").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(5000) { ui.onAllNodesWithContentDescription("应用设置").fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
         ui.onNodeWithText("开始骑行").assertExists()
         ui.onNodeWithContentDescription("应用设置").performClick()
         ui.onNodeWithText("高级设置").performScrollTo().performClick()
         ui.onNodeWithText("提醒时间").assertExists()
         ui.activityRule.scenario.recreate()
-        ui.waitUntil(5000) { ui.onAllNodesWithText("提醒时间").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(5000) { ui.onAllNodesWithText("提醒时间").fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
         ui.onNodeWithContentDescription("返回").performClick()
         ui.onNodeWithContentDescription("返回").performClick()
         ui.onNodeWithText("开始骑行").assertIsEnabled()
